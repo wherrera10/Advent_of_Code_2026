@@ -7,10 +7,9 @@ function countpathday02(pathstring)
     idx = 1
     distance = 0
     for ch in pathstring
-        newidx = findfirst(==(ch), @view colors[idx+1:end]) + 1
-        newidx === nothing && throw(ErrorException("Character $ch not found"))
-        distance += newidx - 1
-        idx = mod1(idx + newidx - 1, 6)
+        newidx = findfirst(==(ch), @view colors[idx+1:end])
+        distance += newidx
+        idx = mod1(idx + newidx, 6)
     end
     return distance
 end
