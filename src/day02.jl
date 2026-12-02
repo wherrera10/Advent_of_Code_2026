@@ -29,7 +29,7 @@ function day02()
         idx = mod1(idx + newidx, 6)
     end
 
-    part[2] = 6(nr + no + ny + ng + nb + nv) - 6 + sum(iszero(x) for x in (nr, no, ny, ng, nb, nv))
+    part[2] = 6(nr + no + ny + ng + nb + nv) - findlast(!iszero, (nv, nb, ng, ny, no))
     return part # [3798, 6313]
 end
 
