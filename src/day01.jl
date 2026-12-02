@@ -3,7 +3,7 @@ using BenchmarkTools
 const DATA_DIR = "~/aoc_2026/data/"
 
 """ Take first 3 chars starting at index i, return number from 0 to 999 """
-day01d3parse(s, i) = (s[i] - '0') * 100 + (s[i+1] - '0') * 10 + (s[i+2] - '0')
+@inline day01d3parse(s, i) = (s[i] - '0') * 100 + (s[i+1] - '0') * 10 + (s[i+2] - '0')
 
 function day01()
     part = [0, 0]
