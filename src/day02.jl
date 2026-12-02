@@ -6,10 +6,9 @@ const DATA_DIR = "~/aoc_2026/data/"
 function day02()
     part = [0, 0]
     colorcodes = collect("roygbvroygbv")
-    program = read(DATA_DIR*"day02.txt", String) |> strip |> collect
+    program = read(DATA_DIR*"day02.txt", String) |> strip
     nr, no, ny, ng, nb, nv = 0, 0, 0, 0, 0, 0
     idx = 1
-    part[1] = 0
 
     for ch in program
         if ch == 'r'
