@@ -15,7 +15,7 @@ function day03()
 		r == nrows && continue
 		c == ncols && continue
 		for l in (k+1):length(trees)
-			r2, c2 = trees[l] # parwise compare these first
+			r2, c2 = trees[l] # this is the next tree to compare with the current one
 			r2 == nrows && break
 			dr, dc = r2 - r, c2 - c
 			if dc > 0 && dr < c && r2 + dc <= nrows &&
