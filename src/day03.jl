@@ -19,7 +19,7 @@ function day03()
             r2 == nrows && break
             dr, dc = r2 - r, c2 - c
             if dc > 0 && dr < c && r2 + dc <= nrows &&
-               forestmap[r + dc, c - dr] && forestmap[r2 + dc, c2 - dr]
+            forestmap[r + dc, c - dr] && forestmap[r2 + dc, c2 - dr]
                 part[1] += dr == 0 # only if no rotation delta
                 part[2] += 1
             end
