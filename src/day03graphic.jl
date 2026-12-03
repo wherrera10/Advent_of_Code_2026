@@ -1,6 +1,6 @@
 using Luxor
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 """ Do the AOC Day 3 tasks, but we only keep track of square positions, no counts """
 function findsquares()
