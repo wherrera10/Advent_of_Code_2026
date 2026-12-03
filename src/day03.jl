@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 
 function day03()
@@ -47,7 +47,7 @@ function day03()
             part[2] += day03countsquareswithrotations(r, c)
         end
     end
-    return part # [3798, 6313]
+    return part # [290, 1115]
 end
 
 @show day03()
