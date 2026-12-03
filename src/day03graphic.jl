@@ -98,7 +98,7 @@ function day3animation()
 
         # Draw score at bottom
         sethue("black")
-        fontsize(16)
+        fontsize(32)
         fontface("monospace")
         score_y = img_size - 20
         textcentred("Part 1: $upright_count  |  Part 2: $total_count", img_size/2, score_y)
