@@ -111,7 +111,7 @@ function day3animation()
         [Scene(movie, backdrop, 1:max_frames),
             Scene(movie, frame, 1:max_frames)],
         creategif = true,
-        framerate = 25,          # equivalent to `convert -delay 4`
+        framerate = 25,
         pathname  = gifpathname)
 
     println("Found $(length(squares)) squares in $max_frames frames")
