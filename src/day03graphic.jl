@@ -72,17 +72,36 @@ function day3animation()
         setline(2)
         setlinejoin("miter")
         topt(r, c) = Point(c * scale - scale/2, r * scale - scale/2)
+
+        # Count squares found up to this frame
+        upright_count = 0  # Same-row squares (red)
+        total_count = 0
+
         for (r, c, r2, c2, frame_found) in squares
             if framenumber >= frame_found && framenumber < frame_found + display_frames
                 dr, dc = r2 - r, c2 - c
-                # draw quare: A -> B -> C -> D, then close back to A
+                # draw square: A -> B -> C -> D, then close back to A
                 sethue(r == r2 ? "red" : "lightgreen")
                 poly([topt(r, c),
                         topt(r2, c2),
                         topt(r2 + dc, c2 - dr),
                         topt(r + dc, c - dr)], :stroke, close = true)
             end
+            # Count squares that have been discovered by this frame
+            if frame_found <= framenumber
+                total_count += 1
+                if r == r2
+                    upright_count += 1
+                end
+            end
         end
+
+        # Draw score at bottom
+        sethue("black")
+        fontsize(16)
+        fontface("monospace")
+        score_y = img_size - 20
+        textcentred("Part 1: $upright_count  |  Part 2: $total_count", img_size/2, score_y)
     end
 
     # The movie (animated GIF here)
