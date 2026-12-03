@@ -61,10 +61,11 @@ function day3animation()
         topleft!()
         background("white")
         sethue("darkgreen")
+        setopacity(0.6)
         for (r, c) in trees
-            drawtree(Point(c * scale - scale/2, r * scale - scale/2), size = max(2, scale/3))
+            drawtree(Point(c * scale - scale/2, r * scale - scale/2), size = max(8, scale))
         end
-    end
+        setopacity(1.0)    end
 
     """ Frame creation function: each square found is visible for `display_frames` frames """
     function frame(scene, framenumber)
