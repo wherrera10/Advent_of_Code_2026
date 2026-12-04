@@ -3,51 +3,41 @@ using BenchmarkTools
 const DATA_DIR = "~/aoc_2026/data/"
 
 """
-Find the shortest repeating program that can generate `barcode`,
-where '?' represents an unknown character that can match anything.
+Find the shortest repeating program that can generate a 2026 Day 4 barcode.
+Note that '?' represents an unknown character that can match anything.
 """
 function day04shortestprogram(barcode::AbstractString)
     chars = collect(barcode)
     barcodelength = length(chars)
-    buf = Char[]
-
-    all(==('?'), chars) && return 1
-
-function day04shortestprogram(barcode::AbstractString)
-    chars = collect(barcode)
-    barcodelength = length(chars)
-    buf = Char[]
+    program = Char[]
 
     all(==('?'), chars) && return 1
 
     for len in 1:(barcodelength-1)
-        empty!(buf)
-        append!(buf, @view chars[1:len])
+        empty!(program)
+        append!(program, @view chars[1:len])
 
-        validsequence = true
+        validprogram = true
 
-        for idx in 1:(barcodelength-len)
-            target = chars[len+idx]
-            pos = mod1(idx, len)
-            barcodechar = buf[pos]
+        for i in 1:(barcodelength-len)
+            programchar = chars[len+i]
+            pos = mod1(i, len)
+            barcodechar = program[pos]
 
-            if target == '?'
+            if programchar == '?'
                 continue
             elseif barcodechar == '?'
-                buf[pos] = target
-            elseif target != barcodechar # match failed at position pos
-                validsequence = false
+                program[pos] = programchar
+            elseif programchar != barcodechar # match failed at position pos
+                validprogram = false
                 break
             end
         end
 
-        validsequence && return len
+        validprogram && return len
     end
 
-    return barcodelength
-end
-
-    return barcodelength
+    return barcodelength # default to the full length if no shorter program is found
 end
 
 function day04()
