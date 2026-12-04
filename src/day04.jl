@@ -5,7 +5,7 @@ const DATA_DIR = "~/aoc_2026/data/"
 function day04processbarcode(barcode)
     charsneeded = 0
     for modp in eachindex(barcode)
-        groups = [zeros(Int, 6) for _ in 1:modp]
+        groups = [zeros(Int8, 6) for _ in 1:modp]
         for i in eachindex(barcode)
             if barcode[i] != 0x00
                 groups[mod1(i, modp)][barcode[i]] = 1
