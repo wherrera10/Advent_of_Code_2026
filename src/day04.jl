@@ -6,7 +6,7 @@ const DATA_DIR = "~/aoc_2026/data/"
 Find the shortest repeating program that can generate a 2026 Day 4 barcode.
 Note that '?' represents an unknown character that can match anything.
 """
-function day04shortestprogram(barcode::AbstractString)
+function day04shortestsequence(barcode::AbstractString)
     chars = collect(barcode)
     barcodelength = length(chars)
     instructions = Char[]
@@ -45,8 +45,8 @@ function day04()
     inputtext = read(DATA_DIR*"day04.txt", String) |> strip
     barcodes = split(inputtext, "\n")
     bigbarcode = replace(inputtext, r"\s" => "")
-    part[1] = sum(day04shortestprogram(barcode) for barcode in barcodes)
-    part[2] = day04shortestprogram(bigbarcode)
+    part[1] = sum(day04shortestsequence(barcode) for barcode in barcodes)
+    part[2] = day04shortestsequence(bigbarcode)
     return part # [7874, 1772]
 end
 
