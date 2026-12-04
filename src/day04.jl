@@ -2,55 +2,62 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
-function day04processbarcode(barcode)
-    charsneeded = 0
-    for modp in eachindex(barcode)
-        groups = [zeros(Int8, 6) for _ in 1:modp]
-        for i in eachindex(barcode)
-            if barcode[i] != 0x00
-                groups[mod1(i, modp)][barcode[i]] = 1
+"""
+Find the shortest repeating program that can generate `barcode`,
+where '?' represents an unknown character that can match anything.
+"""
+function day04shortestprogram(barcode::AbstractString)
+    chars = collect(barcode)
+    barcodelength = length(chars)
+    buf = Char[]
+
+    all(==('?'), chars) && return 1
+
+function day04shortestprogram(barcode::AbstractString)
+    chars = collect(barcode)
+    barcodelength = length(chars)
+    buf = Char[]
+
+    all(==('?'), chars) && return 1
+
+    for len in 1:(barcodelength-1)
+        empty!(buf)
+        append!(buf, @view chars[1:len])
+
+        validsequence = true
+
+        for idx in 1:(barcodelength-len)
+            target = chars[len+idx]
+            pos = mod1(idx, len)
+            barcodechar = buf[pos]
+
+            if target == '?'
+                continue
+            elseif barcodechar == '?'
+                buf[pos] = target
+            elseif target != barcodechar # match failed at position pos
+                validsequence = false
+                break
             end
         end
-        if all(sum(g) <= 1 for g in groups)
-            charsneeded += modp
-            break
-        end
+
+        validsequence && return len
     end
-    return charsneeded
+
+    return barcodelength
+end
+
+    return barcodelength
 end
 
 function day04()
-	part = [0, 0]
+    part = [0, 0]
     inputtext = read(DATA_DIR*"day04.txt", String) |> strip
-    inputchars = collect(inputtext)
-
-    # map to compact UInt8 so we can use smaller group arrays in day04processbarcode
-    for (i, c) in enumerate(inputtext)
-        if c == '?'
-            inputchars[i] = '\x00'
-        elseif c == 'b'
-            inputchars[i] = '\x01'
-        elseif c == 'g'
-            inputchars[i] = '\x02'
-        elseif c == 'o'
-            inputchars[i] = '\x03'
-        elseif c == 'r'
-            inputchars[i] = '\x04'
-        elseif c == 'v'
-            inputchars[i] = '\x05'
-        elseif c == 'y'
-            inputchars[i] = '\x06'
-        end
-    end
-
-    lines = String(inputchars)
-	barcodes = Vector{UInt8}.(split(lines, "\n"))
-
-    bigbarcode = Vector{UInt8}(replace(lines, r"\s" => ""))
-
-    part[1] = sum(day04processbarcode(barcode) for barcode in barcodes)
-    part[2] = day04processbarcode(bigbarcode)
-	return part # [7874, 1772]
+    barcodes = split(inputtext, "\n")
+    bigbarcode = replace(inputtext, r"\s" => "")
+    part[1] = sum(day04shortestprogram(barcode) for barcode in barcodes)
+    part[2] = day04shortestprogram(bigbarcode)
+    return part # [7874, 1772]
 end
 
 @show day04()
