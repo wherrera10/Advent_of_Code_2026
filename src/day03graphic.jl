@@ -65,7 +65,8 @@ function day3animation()
         for (r, c) in trees
             drawtree(Point(c * scale - scale/2, r * scale - scale/2), size = max(8, scale))
         end
-        setopacity(1.0)    end
+        setopacity(1.0)
+    end
 
     """ Frame creation function: each square found is visible for `display_frames` frames """
     function frame(scene, framenumber)
