@@ -9,35 +9,35 @@ Note that '?' represents an unknown character that can match anything.
 function day04shortestprogram(barcode::AbstractString)
     chars = collect(barcode)
     barcodelength = length(chars)
-    program = Char[]
+    instructions = Char[]
 
     all(==('?'), chars) && return 1
 
     for len in 1:(barcodelength-1)
-        empty!(program)
-        append!(program, @view chars[1:len])
+        empty!(instructions)
+        append!(instructions, @view chars[1:len])
 
-        validprogram = true
+        validsequence = true
 
         for i in 1:(barcodelength-len)
-            programchar = chars[len+i]
-            pos = mod1(i, len)
-            barcodechar = program[pos]
+            instructionchar = chars[len+i]
+            pos = mod1(i, len) # cycle the instructions characters
+            barcodechar = instructions[pos]
 
-            if programchar == '?'
+            if instructionchar == '?'
                 continue
             elseif barcodechar == '?'
-                program[pos] = programchar
-            elseif programchar != barcodechar # match failed at position pos
-                validprogram = false
+                instructions[pos] = instructionchar
+            elseif instructionchar != barcodechar # match failed at position pos
+                validsequence = false
                 break
             end
         end
 
-        validprogram && return len
+        validsequence && return len
     end
 
-    return barcodelength # default to the full length if no shorter program is found
+    return barcodelength # default to the full length if no shorter instructions is found
 end
 
 function day04()
