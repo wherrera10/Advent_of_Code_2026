@@ -31,15 +31,17 @@ function day05()
     foundvalues = falses(10000) # array to track which foundvalues are present
     foundvalues[1] = true # initial value 0 is present
     workingvalues = copy(foundvalues) # array to track values being worked on
+    newvalues = falses(10000)
     numcount = 1
+    digbuf = zeros(Int, 4)
 
     for press in 1:100
-        newvalues = falses(10000)
+        newvalues .= false
         for i in 1:10000
             !workingvalues[i] && continue
             val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
-                arr = replace(digits(val), m => r)
+                arr = replace(digits!(digbuf, val), m => r)
                 n = evalpoly(10, arr)
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
@@ -56,7 +58,7 @@ function day05()
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             if octs
-                n = evalpoly(10, digits(val, base = 8))
+                n = evalpoly(10, digits!(digbuf, val, base = 8))
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             if bksp
