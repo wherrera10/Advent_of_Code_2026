@@ -5,42 +5,27 @@ const DATA_DIR = "~/aoc_2026/data/"
 
 function day05()
     part = [0, 0]
-    match1, replace1, match2, replace2, div1, div2 = -1, -1, -1, -1, -1, -1
-    mul1, mul2, append1, append2, oct1, bksp1 = -1, -1, -1, -1, -1, -1
+    matchdigits, replacedigits, divs, muls = Int[], Int[], Int[], Int[]
+    appends, octs, bksp = Int[], Int[], Int[]
 
     buttontexts = split(read(DATA_DIR*"day05.txt", String), r"[\s\[\]]+", keepempty = false)
 
     for s in buttontexts
         if contains(s, "->")
             d1, d2 = parse(Int, s[1:1]), parse(Int, s[4:end]) # assuming the format is "x->y"
-            if match1 == -1
-                match1, replace1 = d1, d2
-            else
-                match2, replace2 = d1, d2
-            end
+            push!(matchdigits, d1)
+            push!(replacedigits, d2)
         elseif s[1] == '/'
-            if div1 == -1
-                div1 = parse(Int, s[2:end])
-            else
-                div2 = parse(Int, s[2:end])
-            end
+            push!(divs, parse(Int, s[2:end]))
         elseif s[1] == '*'
-            if mul1 == -1
-                mul1 = parse(Int, s[2:end])
-            else
-                mul2 = parse(Int, s[2:end])
-            end
+            push!(muls, parse(Int, s[2:end]))
         elseif s == "oct"
-            oct1 = 1
+            push!(octs, 1)
         elseif s == "bksp"
-            bksp1 = 1
+            push!(bksp, 1)
         else
             k = parse(Int, s)
-            if append1 == -1
-                append1 = k
-            else
-                append2 = k
-            end
+            push!(appends, k)
         end
     end
 
@@ -51,45 +36,28 @@ function day05()
         newvalues = copy(values)
 
         for val in values
-            if match1 != -1
-                arr = replace(digits(val), match1 => replace1)
+            for (m, r) in zip(matchdigits, replacedigits)
+                arr = replace(digits(val), m => r)
                 n = evalpoly(10, arr)
                 n < 10000 && push!(newvalues, n)
             end
-            if match2 != -1
-                arr = replace(digits(val), match2 => replace2)
-                n = evalpoly(10, arr)
+            for d in divs
+                n = val ÷ d
                 n < 10000 && push!(newvalues, n)
             end
-            if div1 != -1
-                n = val ÷ div1
+            for m in muls
+                n = val * m
                 n < 10000 && push!(newvalues, n)
             end
-            if div2 != -1
-                n = val ÷ div2
+            for a in appends
+                n = 10 * val + a
                 n < 10000 && push!(newvalues, n)
             end
-            if mul1 != -1
-                n = val * mul1
-                n < 10000 && push!(newvalues, n)
-            end
-            if mul2 != -1
-                n = val * mul2
-                n < 10000 && push!(newvalues, n)
-            end
-            if append1 != -1
-                n = 10 * val + append1
-                n < 10000 && push!(newvalues, n)
-            end
-            if append2 != -1
-                n = 10 * val + append2
-                n < 10000 && push!(newvalues, n)
-            end
-            if oct1 != -1
+            for _ in octs
                 n = parse(Int, string(val, base = 8))
                 n < 10000 && push!(newvalues, n)
             end
-            if bksp1 != -1
+            for _ in bksp
                 n = val ÷ 10
                 n < 10000 && push!(newvalues, n)
             end
