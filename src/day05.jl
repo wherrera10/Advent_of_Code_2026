@@ -28,54 +28,56 @@ function day05()
         end
     end
 
-    values = falses(10000) # array to track which values are present
-    values[1] = true # initial value 0 is present
-    numcount = 1
+    foundvalues = falses(10000) # array to track which foundvalues are present
+    foundvalues[1] = true # initial value 0 is present
+    numcount = 0
 
-    for cycle in 1:100
+    for press in 1:100
+        newvalues = deepcopy(foundvalues) # array to track new values found in this press
 
-        for (i, b) in enumerate(values)
-            !b && continue
+        for i in 1:10000
+            !foundvalues[i] && continue
             val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
                 arr = replace(digits(val), m => r)
                 n = evalpoly(10, arr)
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
             for d in divs
                 n = val ÷ d
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
             for m in muls
                 n = val * m
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
             for a in appends
                 n = 10 * val + a
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
             for _ in octs
                 n = parse(Int, string(val, base = 8))
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
             for _ in bksp
                 n = val ÷ 10
-                n < 10000 && (values[n+1] = true)
+                n < 10000 && (newvalues[n+1] = true)
             end
         end
 
-        newcount = count(values)
-        if cycle == 3
-            part[1] = newcount
+        foundvalues .|= newvalues
+        newcount = count(foundvalues)
+        if press == 3
+            part[1] = sum(filter(i -> foundvalues[i], 1:10000))
         end
         if newcount == numcount
-            part[2] = newcount
+            part[2] = sum(filter(i -> foundvalues[i], 1:10000))
             break
         end
         numcount = newcount
     end
 
-    return part # [21665, 40020712]
+    return part # [21746, 40029257]
 end
 
 @show day05()
