@@ -2,7 +2,6 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
-
 function day05()
     part = [0, 0]
     matchdigits, replacedigits, divs, muls = Int[], Int[], Int[], Int[]
@@ -29,47 +28,48 @@ function day05()
         end
     end
 
-    values = [0]
+    values = falses(10000) # array to track which values are present
+    values[1] = true # initial value 0 is present
     numcount = 1
 
     for cycle in 1:100
-        newvalues = copy(values)
 
-        for val in values
+        for (i, b) in enumerate(values)
+            !b && continue
+            val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
                 arr = replace(digits(val), m => r)
                 n = evalpoly(10, arr)
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
             for d in divs
                 n = val ÷ d
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
             for m in muls
                 n = val * m
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
             for a in appends
                 n = 10 * val + a
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
             for _ in octs
                 n = parse(Int, string(val, base = 8))
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
             for _ in bksp
                 n = val ÷ 10
-                n < 10000 && push!(newvalues, n)
+                n < 10000 && (values[n+1] = true)
             end
         end
 
-        values = unique!(newvalues)
+        newcount = count(values)
         if cycle == 3
-            part[1] = sum(values)
+            part[1] = newcount
         end
-        newcount = length(values)
         if newcount == numcount
-            part[2] = sum(values)
+            part[2] = newcount
             break
         end
         numcount = newcount
