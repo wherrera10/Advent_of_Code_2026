@@ -2,7 +2,6 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
-
 function day05()
     part = [0, 0]
     matchdigits, replacedigits, divs, muls = Int[], Int[], Int[], Int[]
@@ -84,4 +83,5 @@ end
 @show day05()
 
 @btime day05()
+
 
