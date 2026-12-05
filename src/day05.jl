@@ -66,10 +66,10 @@ function day05()
         end
 
         foundvalues .|= newvalues
-        newcount = count(foundvalues)
         if press == 3
             part[1] = sum(filter(i -> foundvalues[i], 1:10000))
         end
+        newcount = count(foundvalues)
         if newcount == numcount
             part[2] = sum(filter(i -> foundvalues[i], 1:10000))
             break
