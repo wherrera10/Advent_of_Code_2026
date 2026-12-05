@@ -56,7 +56,7 @@ function day05()
                 n < 10000 && (newvalues[n+1] = true)
             end
             for _ in octs
-                n = parse(Int, string(val, base = 8))
+                n = evalpoly(10, digits(val, base = 8))
                 n < 10000 && (newvalues[n+1] = true)
             end
             for _ in bksp
