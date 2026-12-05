@@ -33,7 +33,7 @@ function day05()
     numcount = 0
 
     for press in 1:100
-        newvalues = deepcopy(foundvalues) # array to track new values found in this press
+        newvalues = copy(foundvalues) # array to track new values found in this press
 
         for i in 1:10000
             !foundvalues[i] && continue
