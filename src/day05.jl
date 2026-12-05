@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 
 function day04()
@@ -8,6 +8,7 @@ function day04()
 
     commands = Function[]
     buttontexts = split(read(DATA_DIR*"day05.txt", String), r"[\s\[\]]+", keepempty = false)
+    
     for s in buttontexts
         if contains(s, "->")
             d1, d2 = parse.(Int, split(s, "->", keepempty = false))
@@ -27,9 +28,11 @@ function day04()
             push!(commands, n -> 10 * n + k)
         end
     end
+    
     part1values = [0]
     numcount = 1
-    for cycle in 1:1000
+    
+    for _ in 1:100
         newvalues = copy(part1values)
         for val in part1values
             for command in commands
@@ -46,7 +49,6 @@ function day04()
         end
         numcount = newcount
     end
-
 
     return part # [21665, 40020712]
 end
