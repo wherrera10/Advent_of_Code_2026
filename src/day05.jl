@@ -2,6 +2,7 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
+
 function day05()
     part = [0, 0]
     matchdigits, replacedigits, divs, muls = Int[], Int[], Int[], Int[]
@@ -30,7 +31,7 @@ function day05()
 
     foundvalues = falses(10000) # array to track which foundvalues are present
     foundvalues[1] = true # initial value 0 is present
-    numcount = 0
+    numcount = 1
 
     for press in 1:100
         newvalues = copy(foundvalues) # array to track new values found in this press
@@ -67,19 +68,20 @@ function day05()
 
         foundvalues .|= newvalues
         if press == 3
-            part[1] = sum(filter(i -> foundvalues[i], 1:10000))
+            part[1] = sum(i -1 for i in 1:1000 if foundvalues[i])
         end
         newcount = count(foundvalues)
         if newcount == numcount
-            part[2] = sum(filter(i -> foundvalues[i], 1:10000))
+            part[2] = sum(i - 1 for i in 1:10000 if foundvalues[i])
             break
         end
         numcount = newcount
     end
 
-    return part # [21746, 40029257]
+    return part # [21665, 40020712]
 end
 
 @show day05()
 
 @btime day05()
+
