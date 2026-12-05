@@ -4,8 +4,8 @@ const DATA_DIR = "~/aoc_2026/data/"
 
 function day05()
     part = [0, 0]
-    matchdigits, replacedigits, divs, muls = Int[], Int[], Int[], Int[]
-    appends, octs, bksp = Int[], Int[], Int[]
+    matchdigits, replacedigits, divs, muls, appends = Int[], Int[], Int[], Int[], Int[]
+    octs, bksp = false, false
 
     buttontexts = split(read(DATA_DIR*"day05.txt", String), r"[\s\[\]]+", keepempty = false)
 
@@ -19,9 +19,9 @@ function day05()
         elseif s[1] == '*'
             push!(muls, parse(Int, s[2:end]))
         elseif s == "oct"
-            push!(octs, 1)
+            octs = true
         elseif s == "bksp"
-            push!(bksp, 1)
+            bksp = true
         else
             k = parse(Int, s)
             push!(appends, k)
@@ -30,38 +30,38 @@ function day05()
 
     foundvalues = falses(10000) # array to track which foundvalues are present
     foundvalues[1] = true # initial value 0 is present
+    workingvalues = copy(foundvalues) # array to track values being worked on
     numcount = 1
 
     for press in 1:100
-        newvalues = copy(foundvalues) # array to track new values found in this press
-
+        newvalues = falses(10000)
         for i in 1:10000
-            !foundvalues[i] && continue
+            !workingvalues[i] && continue
             val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
                 arr = replace(digits(val), m => r)
                 n = evalpoly(10, arr)
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             for d in divs
                 n = val ÷ d
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             for m in muls
                 n = val * m
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             for a in appends
                 n = 10 * val + a
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
-            for _ in octs
+            if octs
                 n = evalpoly(10, digits(val, base = 8))
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
-            for _ in bksp
+            if bksp
                 n = val ÷ 10
-                n < 10000 && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
         end
 
@@ -75,6 +75,7 @@ function day05()
             break
         end
         numcount = newcount
+        workingvalues .= newvalues
     end
 
     return part # [21665, 40020712]
@@ -83,5 +84,3 @@ end
 @show day05()
 
 @btime day05()
-
-
