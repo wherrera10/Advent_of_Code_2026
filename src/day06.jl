@@ -41,7 +41,7 @@ function day06()
         """ apply an affine transformation to 2D point p with optional reflections """
     	@inline transform(p) = diagonal ? (mirrorx * p[2], mirrory * p[1]) : (mirrorx * p[1], mirrory * p[2])
 
-        t1, t2, t3 = [transform(pos(pin1[1])), transform(pos(pin2[1])), transform(pos(pin3[1]))]
+        t1, t2, t3 = transform(pos(pin1[1])), transform(pos(pin2[1])), transform(pos(pin3[1]))
 		dx, dy = pin1[2] - t1[1], pin1[3] - t1[2]
         if t2[1] + dx == pin2[2] && t2[2] + dy == pin2[3] && t3[1] + dx == pin3[2] && t3[2] + dy == pin3[3]
 			t2026 = transform(pos(2026))
