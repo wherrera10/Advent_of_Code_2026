@@ -24,7 +24,7 @@ function day06()
 	d2 = gdistances(g, adj)
 
 	# part 1: the middle of the grid (unique for odd sidelengths)
-    """ get grid's (x, y) for vertex v from distances to corners"""
+      """ Get grid's (x, y) for vertex v from distances to corners using trilateration """
 	@inline function pos(v)
 		x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
 		return (x, d1[v] - x)
