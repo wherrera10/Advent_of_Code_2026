@@ -24,7 +24,8 @@ function day06()
 	d2 = gdistances(g, adj)
 
 	# part 1: the middle of the grid (unique for odd sidelengths)
-      """ Get grid's (x, y) for vertex v from distances to corners using trilateration """
+	
+    """ Get grid's (x, y) for vertex v from distances to corners using trilateration """
 	@inline function pos(v)
 		x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
 		return (x, d1[v] - x)
@@ -33,6 +34,7 @@ function day06()
 	part[1] = findfirst(v -> deg[v] > 0 && pos(v) == (mid, mid), eachindex(deg))
 
 	# part 2: only the pinned vertices and the target need to be transformed
+	
     pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35) # light coordinates to align
 
     # reflections on diagonal, x axis, and y axis
