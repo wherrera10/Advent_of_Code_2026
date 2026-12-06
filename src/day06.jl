@@ -4,62 +4,53 @@ using Graphs
 const DATA_DIR = "~/aoc_2026/data/"
 
 function day06()
-    part = [0, 0, 0]
-    nodenumbers = [parse.(Int, split(line, r"[\-,]+", keepempty=false)) for line in readlines(DATA_DIR * "day06.txt")]
-    maxid = maximum(maximum, nodenumbers)
-    g = SimpleGraph(maxid)
-    for nodes in nodenumbers
-        u = nodes[1]
-        for v in nodes[2:end]
-            add_edge!(g, u, v) # bidirectional by default in SimpleGraph
-        end
-    end
-    deg = degree(g)
-    sidelength = isqrt(count(>(0), deg))
+	part = [0, 0, 0]
+	nodenumbers = [parse.(Int, split(line, r"[\-,]+", keepempty = false)) for line in readlines(DATA_DIR * "day06.txt")]
+	maxid = maximum(maximum, nodenumbers)
+	g = SimpleGraph(maxid)
+	for nodes in nodenumbers
+		u = nodes[1]
+		for v in nodes[2:end]
+			add_edge!(g, u, v) # bidirectional by default in SimpleGraph
+		end
+	end
+	deg = degree(g)
+	sidelength = isqrt(count(>(0), deg))
 
-    # grid coordinates from distances to two adjacent corners
-    corners = findall(==(2), deg)
-    d1 = gdistances(g, corners[1])
-    adj = corners[findfirst(v -> d1[v] == sidelength - 1, corners)]
-    d2 = gdistances(g, adj)
+    # gdistances is a Graph function that computes shortest path distances
+	corners = findall(==(2), deg)
+	d1 = gdistances(g, corners[1])
+	adj = corners[findfirst(v -> d1[v] == sidelength - 1, corners)]
+	d2 = gdistances(g, adj)
 
-    # part 1: the middle of the grid (unique for odd sidelengths)
-    function pos(v)
-        x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
-        return (x, d1[v] - x)
-    end
+	# part 1: the middle of the grid (unique for odd sidelengths)
+    """ get grid's (x, y) for vertex v from distances to corners"""
+	@inline function pos(v)
+		x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
+		return (x, d1[v] - x)
+	end
+	mid = sidelength ÷ 2
+	part[1] = findfirst(v -> deg[v] > 0 && pos(v) == (mid, mid), eachindex(deg))
 
-    mid = sidelength ÷ 2
-    part[1] = findfirst(v -> deg[v] > 0 && pos(v) == (mid, mid), eachindex(deg))
+	# part 2: only the pinned vertices and the target need to be transformed
+    pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35) # light coordinates to align
 
-    # part 2: only the pinned vertices and the target need to be transformed
-    @inline affinetransform(xy, swap, sx, sy) = begin x, y = xy; swap ? (sx * y, sy * x) : (sx * x, sy * y) end
+    # reflect swaps x and y and then x and y are scaled by sx and sy respectively
+	for reflect in (false, true), sx in (-1, 1), sy in (-1, 1) # try all transformations
 
-    pins = ((1, 47, 30), (2, 29, 59), (3, 56, 35)) # the light coordinates needed
-    target = 2026
-    a = pins[1] # Fix pin 1, then transform til pins 2 and 3 are in place
+        """ apply an affine transformation to 2D point p with optional swap and scaling """
+    	@inline transform(p) = reflect ? (sx * p[2], sy * p[1]) : (sx * p[1], sy * p[2])
 
-    for swap in (false, true), sx in (-1, 1), sy in (-1, 1)
-        ta = affinetransform(pos(a[1]), swap, sx, sy)
-        dx, dy = a[2] - ta[1], a[3] - ta[2]
-        satisfied = true
+        t1, t2, t3 = [transform(pos(pin1[1])), transform(pos(pin2[1])), transform(pos(pin3[1]))]
+		dx, dy = pin1[2] - t1[1], pin1[3] - t1[2]
+        if t2[1] + dx == pin2[2] && t2[2] + dy == pin2[3] && t3[1] + dx == pin3[2] && t3[2] + dy == pin3[3]
+			t2026 = transform(pos(2026))
+			part[2:3] .= (t2026[1] + dx, t2026[2] + dy)
+			break
+		end
+	end
 
-        for p in pins
-            t = affinetransform(pos(p[1]), swap, sx, sy)
-            if (t[1] + dx, t[2] + dy) != (p[2], p[3])
-                satisfied = false
-                break
-            end
-        end
-
-        if satisfied
-            t = affinetransform(pos(target), swap, sx, sy)
-            part[2:3] .= (t[1] + dx, t[2] + dy)
-            break
-        end
-    end
-
-    return part
+	return part
 end
 
 @show day06()
