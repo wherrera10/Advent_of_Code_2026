@@ -17,7 +17,7 @@ function day06()
 	deg = degree(g)
 	sidelength = isqrt(count(>(0), deg))
 
-    # gdistances is a Graph function that computes shortest path distances
+    # gdistances is a Graphs function that computes shortest path distances
 	corners = findall(==(2), deg)
 	d1 = gdistances(g, corners[1])
 	adj = corners[findfirst(v -> d1[v] == sidelength - 1, corners)]
