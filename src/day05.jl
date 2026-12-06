@@ -2,6 +2,7 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
+
 function day05()
     part = [0, 0]
     matchdigits, replacedigits, divs, muls, appends = Int[], Int[], Int[], Int[], Int[]
@@ -33,7 +34,7 @@ function day05()
     workingvalues = copy(foundvalues) # array to track values being worked on
     newvalues = falses(10000)
     numcount = 1
-    digbuf = zeros(Int, 4)
+    digbuf = zeros(Int, 5)
 
     for press in 1:100
         newvalues .= false
@@ -41,8 +42,8 @@ function day05()
             !workingvalues[i] && continue
             val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
-                arr = replace(digits!(digbuf, val), m => r)
-                n = evalpoly(10, arr)
+                d = @view digits!(digbuf, val)[1:something(findlast(!=(0), digbuf), 1)]
+                n = evalpoly(10, replace(d, m => r))
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
             for d in divs
