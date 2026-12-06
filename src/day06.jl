@@ -35,11 +35,11 @@ function day06()
 	# part 2: only the pinned vertices and the target need to be transformed
     pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35) # light coordinates to align
 
-    # reflect swaps x and y and then x and y are scaled by sx and sy respectively
-	for reflect in (false, true), sx in (-1, 1), sy in (-1, 1) # try all transformations
+    # reflections on diagonal, x axis, and y axis
+	for diagonal in (false, true), mirrorx in (-1, 1), mirrory in (-1, 1) # try all transformations
 
-        """ apply an affine transformation to 2D point p with optional swap and scaling """
-    	@inline transform(p) = reflect ? (sx * p[2], sy * p[1]) : (sx * p[1], sy * p[2])
+        """ apply an affine transformation to 2D point p with optional reflections """
+    	@inline transform(p) = diagonal ? (mirrorx * p[2], mirrory * p[1]) : (mirrorx * p[1], mirrory * p[2])
 
         t1, t2, t3 = [transform(pos(pin1[1])), transform(pos(pin2[1])), transform(pos(pin3[1]))]
 		dx, dy = pin1[2] - t1[1], pin1[3] - t1[2]
