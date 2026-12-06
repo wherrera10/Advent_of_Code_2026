@@ -33,19 +33,19 @@ function day06()
     part[1] = findfirst(v -> deg[v] > 0 && pos(v) == (mid, mid), eachindex(deg))
 
     # part 2: only the pinned vertices and the target need to be transformed
-    affinetransform(x, y, swap, sx, sy) = swap ? (sx * y, sy * x) : (sx * x, sy * y)
+    @inline affinetransform(xy, swap, sx, sy) = begin x, y = xy; swap ? (sx * y, sy * x) : (sx * x, sy * y) end
 
     pins = ((1, 47, 30), (2, 29, 59), (3, 56, 35)) # the light coordinates needed
     target = 2026
     a = pins[1] # Fix pin 1, then transform til pins 2 and 3 are in place
 
     for swap in (false, true), sx in (-1, 1), sy in (-1, 1)
-        ta = affinetransform(pos(a[1])..., swap, sx, sy)
+        ta = affinetransform(pos(a[1]), swap, sx, sy)
         dx, dy = a[2] - ta[1], a[3] - ta[2]
         satisfied = true
 
         for p in pins
-            t = affinetransform(pos(p[1])..., swap, sx, sy)
+            t = affinetransform(pos(p[1]), swap, sx, sy)
             if (t[1] + dx, t[2] + dy) != (p[2], p[3])
                 satisfied = false
                 break
@@ -53,7 +53,7 @@ function day06()
         end
 
         if satisfied
-            t = affinetransform(pos(target)..., swap, sx, sy)
+            t = affinetransform(pos(target), swap, sx, sy)
             part[2:3] .= (t[1] + dx, t[2] + dy)
             break
         end
