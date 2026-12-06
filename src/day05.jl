@@ -43,7 +43,7 @@ function day05()
             val = i - 1
             for (m, r) in zip(matchdigits, replacedigits)
                 digits!(digbuf, val)
-                d = @view digbuf[1:(idx = val < 10 ? 1 : val < 100 ? 2 : val < 1000 ? 3 : 4)]
+                d = @view digbuf[1:(val < 10 ? 1 : val < 100 ? 2 : val < 1000 ? 3 : 4)]
                 n = evalpoly(10, replace(d, m => r))
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
