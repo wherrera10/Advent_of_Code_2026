@@ -1,58 +1,92 @@
 using BenchmarkTools
-using Graphs
 
-const DATA_DIR = "~/aoc_2026/data/"
+const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 function day06()
-	part = [0, 0, 0]
-	nodenumbers = [parse.(Int, split(line, r"[\-,]+", keepempty = false)) for line in readlines(DATA_DIR * "day06.txt")]
-	maxid = maximum(maximum, nodenumbers)
-	g = SimpleGraph(maxid)
-	for nodes in nodenumbers
-		u = nodes[1]
-		for v in nodes[2:end]
-			add_edge!(g, u, v) # bidirectional by default in SimpleGraph
-		end
-	end
-	deg = degree(g)
-	sidelength = isqrt(count(>(0), deg))
+    part = [0, 0, 0]
+    nodenumbers = [parse.(Int, split(line, r"[\-,]+", keepempty = false))
+                   for line in readlines(DATA_DIR * "day06.txt")]
+    maxid = maximum(maximum, nodenumbers)
 
-    # gdistances is a Graphs function that computes shortest path distances
-	corners = findall(==(2), deg)
-	d1 = gdistances(g, corners[1])
-	adj = corners[findfirst(v -> d1[v] == sidelength - 1, corners)]
-	d2 = gdistances(g, adj)
+    # create the adjacency list for graph
+    adj = [Int[] for _ in 1:maxid]
+    deg = zeros(Int, maxid)
 
-	# part 1: the middle of the grid (unique for odd sidelengths)
-	
+    for nodes in nodenumbers
+        u = nodes[1]
+        for v in @view nodes[2:end]
+            push!(adj[u], v)
+            push!(adj[v], u)
+            deg[u] += 1
+            deg[v] += 1
+        end
+    end
+
+    nactive = count(>(0), deg) # number of connected vertices
+    sidelength = isqrt(nactive)
+
+    # find the grid's four corners (degree 2)
+    corners = findall(==(2), deg)
+
+    """ BFS to find all distances from a corner to all vertices """
+    function bfs(src)
+        dist = fill(typemax(Int), maxid) # inacessible vertices have distance typemax(Int)
+        dist[src] = 0
+        q = [src]
+        for u in q
+            for v in adj[u]
+                if dist[v] == typemax(Int)
+                    dist[v] = dist[u] + 1
+                    push!(q, v)
+                end
+            end
+        end
+        return dist
+    end
+
+    d1 = bfs(corners[1])
+    adjacentcorner = corners[findfirst(v -> d1[v] == sidelength - 1, corners)]
+    d2 = bfs(adjacentcorner)
+
     """ Get grid's (x, y) for vertex v from distances to corners using trilateration """
-	@inline function pos(v)
-		x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
-		return (x, d1[v] - x)
-	end
-	mid = sidelength ÷ 2
-	part[1] = findfirst(v -> deg[v] > 0 && pos(v) == (mid, mid), eachindex(deg))
+    @inline function pos(v)
+        x = (d1[v] - d2[v] + sidelength - 1) ÷ 2
+        return (x, d1[v] - x)
+    end
 
-	# part 2: only the pinned vertices and the target need to be transformed
-	
-    pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35) # light coordinates to align
+    # Part 1 – find the center of the grid
+    mid = sidelength ÷ 2
+    for v in 1:maxid
+        if deg[v] > 0 && pos(v) == (mid, mid)
+            part[1] = v
+            break
+        end
+    end
 
-    # reflections on diagonal, x axis, and y axis
-	for diagonal in (false, true), mirrorx in (-1, 1), mirrory in (-1, 1) # try all transformations
+    # Part 2 – orient coordinate system using the three pinned lights then find vertex 2026
+    pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35)
 
-        """ apply an affine transformation to 2D point p with optional reflections """
-    	@inline transform(p) = diagonal ? (mirrorx * p[2], mirrory * p[1]) : (mirrorx * p[1], mirrory * p[2])
+    for mirrordiagonal in (false, true), mirrorxaxis in (-1, 1), mirroryaxis in (-1, 1)
+        @inline transform(p) = mirrordiagonal ? (mirrorxaxis * p[2], mirroryaxis * p[1]) :
+                               (mirrorxaxis * p[1], mirroryaxis * p[2])
 
-        t1, t2, t3 = transform(pos(pin1[1])), transform(pos(pin2[1])), transform(pos(pin3[1]))
-		dx, dy = pin1[2] - t1[1], pin1[3] - t1[2]
-        if t2[1] + dx == pin2[2] && t2[2] + dy == pin2[3] && t3[1] + dx == pin3[2] && t3[2] + dy == pin3[3]
-			t2026 = transform(pos(2026))
-			part[2:3] .= (t2026[1] + dx, t2026[2] + dy)
-			break
-		end
-	end
+        t1 = transform(pos(pin1[1]))
+        t2 = transform(pos(pin2[1]))
+        t3 = transform(pos(pin3[1]))
 
-	return part
+        dx = pin1[2] - t1[1]
+        dy = pin1[3] - t1[2]
+
+        if t2[1] + dx == pin2[2] && t2[2] + dy == pin2[3] &&
+           t3[1] + dx == pin3[2] && t3[2] + dy == pin3[3]
+            t2026 = transform(pos(2026))
+            part[2] = t2026[1] + dx
+            part[3] = t2026[2] + dy
+            break
+        end
+    end
+
+    return part # [1625, 27, 54]
 end
 
 @show day06()
