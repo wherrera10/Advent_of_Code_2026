@@ -9,7 +9,7 @@ function day08findchar(seed::AbstractString, pos::Integer)::Char
         if n * (1 + n) ÷ 2 < prefixlen
             n += 1
         end
-        start = n * (n - 1) ÷ 2 + 1
+        start = n * (n - 1) ÷ 2 + 1 # triangular number formula, + 1 for 1-based indexing
         iterpos = prefixlen - start
         pos = 2 * (n - 1) - iterpos + 1
     end
