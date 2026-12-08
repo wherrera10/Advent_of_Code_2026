@@ -1,8 +1,9 @@
 using BenchmarkTools
 
-const DATA_DIR = "~/aoc_2026/data/"
+const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 
+""" Perform one step of the part 1 password generation process. """
 day08step(s, n) = s * reverse(s[n:(n+n-1)])
 
 struct Day08Index
@@ -93,7 +94,7 @@ function day08()
     passstart = parse(Int, lines[2][(findlast(isspace, lines[2])+1):end])
     passlength = parse(Int, lines[3][(findlast(isspace, lines[3])+1):end])
 
-    # Part 1: Direct generation.
+    # Part 1: Direct generation using the password generator to extend the string.
     endpos = passstart + passlength - 1
     s = seed
     idx = 1
@@ -105,7 +106,7 @@ function day08()
 
     part[1] = s[passstart:endpos]
 
-    # Part 2: Precompute once, then perform fast lookups.
+    # Part 2: Precompute once, then perform fast lookups of where letters would be.
     bigstart = 100000000001404
     lookup = Day08Index(seed)
 
