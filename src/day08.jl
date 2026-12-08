@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 
 day08step(s, n) = s * reverse(s[n:(n+n-1)])
