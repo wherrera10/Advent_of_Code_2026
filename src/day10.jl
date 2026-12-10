@@ -134,20 +134,20 @@ function day10()
         while !isempty(openstates)
             _, index = findmin(openf)
             state = openstates[index]
-            g = openg[index]
+            gresult = openg[index]
 
             deleteat!(openstates, index)
             deleteat!(openg, index)
             deleteat!(openf, index)
 
-            if g != get(bestg, state, typemax(Int))
+            if gresult != get(bestg, state, typemax(Int))
                 continue
             end
             if state == goals
-                return g
+                return gresult
             end
 
-            nextg = g + 1
+            nextg = gresult + 1
             for next_state in neighbors(state)
                 if nextg < get(bestg, next_state, typemax(Int))
                     bestg[next_state] = nextg
