@@ -1,39 +1,31 @@
-""" Note: the blocking of early loop closure algorithm coding is from the Pascal code at
-	https://github.com/apprenticewiz/AOC2026/tree/main/day09
-"""
-
 using BenchmarkTools
 
 const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 
-const UP, DOWN, LEFT, RIGHT = 1, 2, 3, 4
-const DIRECTIONS = UP:RIGHT
-const DELTA = ((-1, 0), (1, 0), (0, -1), (0, 1))
-const BACK = (DOWN, UP, RIGHT, LEFT)
-
-""" Return an integer representing a set of directions as a bit bitmask """
-bitmask(dirs...) = reduce(|, (1 << (d - 1) for d ∈ dirs))
+const DAY09_DIRECTIONS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+const DAY09_FORWARDS = (1, 2, 3, 4)
+const DAY09_BACKWARDS = (2, 1, 4, 3)
 
 const TRACES = (
-	(symbol = '|', weight = 2, ends = bitmask(UP, DOWN)),
-	(symbol = '-', weight = 3, ends = bitmask(LEFT, RIGHT)),
-	(symbol = 'F', weight = 5, ends = bitmask(DOWN, RIGHT)),
-	(symbol = '7', weight = 7, ends = bitmask(DOWN, LEFT)),
-	(symbol = 'L', weight = 11, ends = bitmask(UP, RIGHT)),
-	(symbol = 'J', weight = 13, ends = bitmask(UP, LEFT)),
+	(symbol = '|', weight = 2, ends = 1 | 2),
+	(symbol = '-', weight = 3, ends = 4 | 8),
+	(symbol = 'F', weight = 5, ends = 2 | 8),
+	(symbol = '7', weight = 7, ends = 2 | 4),
+	(symbol = 'L', weight = 11, ends = 1 | 8),
+	(symbol = 'J', weight = 13, ends = 1 | 4),
 )
 
-@enum Day09LinkState UNKNOWN YES NO
+@enum Day09LinkState UNKNOWN LINKED UNLINKED
 
-""" Enum representing a graph (circuit board)and the state of a link between any two vertices (tiles): UNKNOWN, YES, or NO """
+""" Enum representing a graph (circuit board)and the state of a link between any two vertices (tiles): UNKNOWN, LINKED, or UNLINKED """
 mutable struct Day09Grid
 	tiles::Matrix{Char}
 	links::Array{Day09LinkState, 3} # indexed by (direction, row, col)
 	partner::Vector{Int} # for each chain end, the other end
 	ncells::Int
 	nlinks::Int
-	makesingleloop::Bool # true for part 2
+	makesingleloop::Bool # true if it should form a single loop for part 2
 end
 
 function day09()
@@ -49,13 +41,11 @@ function day09()
         current = g.links[dir, row, col]
         current == state && return
 
-        dr, dc = DELTA[dir]
-        if g.makesingleloop && state == YES
-            joinchains!(g, id(row, col), id(row + dr, col + dc))
-        end
+        dr, dc = DAY09_DIRECTIONS[dir]
+        g.makesingleloop && state == LINKED && joinchains!(g, id(row, col), id(row + dr, col + dc))
         g.links[dir, row, col] = state
         if istile(g, row + dr, col + dc)
-            g.links[BACK[dir], row+dr, col+dc] = state
+            g.links[DAY09_BACKWARDS[dir], row+dr, col+dc] = state
         end
         return
     end
@@ -82,12 +72,12 @@ function day09()
         for row ∈ 1:rows, col ∈ 1:cols
             istile(g, row, col) || continue
             shape = findfirst(s -> s.symbol == tiles[row, col], TRACES)
-            for dir ∈ DIRECTIONS
-                dr, dc = DELTA[dir]
-                istile(g, row + dr, col + dc) || linktile!(g, row, col, dir, NO)
+            for dir ∈ DAY09_FORWARDS
+                dr, dc = DAY09_DIRECTIONS[dir]
+                istile(g, row + dr, col + dc) || linktile!(g, row, col, dir, UNLINKED)
                 if shape !== nothing
-                    linked = TRACES[shape].ends & bitmask(dir) != 0
-                    linktile!(g, row, col, dir, linked ? YES : NO)
+                    linked = TRACES[shape].ends & (1 << (dir - 1)) != 0
+                    linktile!(g, row, col, dir, linked ? LINKED : UNLINKED)
                 end
             end
         end
@@ -101,11 +91,11 @@ function day09()
 	function blockclosing!(g::Day09Grid, row, col)
 		changed = false
 		g.nlinks + 1 < g.ncells || return changed
-		for dir ∈ DIRECTIONS
+		for dir ∈ DAY09_FORWARDS
 			g.links[dir, row, col] == UNKNOWN || continue
-			dr, dc = DELTA[dir]
+			dr, dc = DAY09_DIRECTIONS[dir]
 			if g.partner[id(row, col)] == id(row + dr, col + dc)
-				linktile!(g, row, col, dir, NO)
+				linktile!(g, row, col, dir, UNLINKED)
 				changed = true
 			end
 		end
@@ -121,14 +111,14 @@ function day09()
 				for col ∈ 1:ncols
 					istile(g, row, col) || continue
 
-					num_yes = count(d -> g.links[d, row, col] == YES, DIRECTIONS)
-					num_unknown = count(d -> g.links[d, row, col] == UNKNOWN, DIRECTIONS)
+					num_yes = count(d -> g.links[d, row, col] == LINKED, DAY09_FORWARDS)
+					num_unknown = count(d -> g.links[d, row, col] == UNKNOWN, DAY09_FORWARDS)
 					num_unknown == 0 && continue
 
 					if num_yes == 2
-						forced = NO
+						forced = UNLINKED
 					elseif num_yes + num_unknown == 2
-						forced = YES
+						forced = LINKED
 					else
 						if g.makesingleloop
 							changed |= blockclosing!(g, row, col)
@@ -136,7 +126,7 @@ function day09()
 						continue
 					end
 
-					for dir ∈ DIRECTIONS
+					for dir ∈ DAY09_FORWARDS
 						if g.links[dir, row, col] == UNKNOWN
 							linktile!(g, row, col, dir, forced)
 						end
@@ -152,9 +142,9 @@ function day09()
 		total = UInt64(0)
 		for row ∈ 1:nrows, col ∈ 1:ncols
 			linked = 0
-			for dir ∈ DIRECTIONS
-				if g.links[dir, row, col] == YES
-					linked |= bitmask(dir)
+			for dir ∈ DAY09_FORWARDS
+				if g.links[dir, row, col] == LINKED
+					linked |= (1 << (dir - 1))
 				end
 			end
 			shape = findfirst(s -> s.ends == linked, TRACES)
