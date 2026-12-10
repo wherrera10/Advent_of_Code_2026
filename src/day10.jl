@@ -45,7 +45,7 @@ function day10parsemaze(lines, offset, width)
 
     start = id[findfirst(==('@'), grid)]
     goal = id[findfirst(==('S'), grid)]
-    return Day10Maze(next, day10bfs(next, goal), start, goal)
+    return Day10Maze(next, day10bfs(next, goal), start, goal) # compute part 1 paths on the fly with bfs here
 end
 
 """ A* over the joint positions of all robots, packed as broadcast states into an integer """
