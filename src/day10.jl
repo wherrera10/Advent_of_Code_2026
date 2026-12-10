@@ -15,7 +15,7 @@ function day10bfs(next::Matrix{Int}, source::Int)
     dist = fill(-1, size(next, 2))
     dist[source] = 0
     queue = [source]
-    for v in queue          # the queue grows while we walk it
+    for v in queue # not self modifying -- data, not code: Julia allows queue to grow as long as we only iterate
         for d in 1:4
             u = next[d, v]
             if dist[u] < 0
