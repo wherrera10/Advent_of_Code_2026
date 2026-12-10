@@ -18,7 +18,7 @@ const TRACES = (
 
 @enum Day09LinkState UNKNOWN LINKED UNLINKED
 
-""" Enum representing a graph (circuit board) and the state of a link between any two tiles """
+""" Struct representing a graph (circuit board) and the states of links between tiles """
 mutable struct Day09Grid
 	tiles::Matrix{Char}
 	ntiles::Int # number of tiles in the grid not counting obstructions
