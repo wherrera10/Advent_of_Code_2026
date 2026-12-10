@@ -18,14 +18,14 @@ const TRACES = (
 
 @enum Day09LinkState UNKNOWN LINKED UNLINKED
 
-""" Enum representing a graph (circuit board)and the state of a link between any two vertices (tiles): UNKNOWN, LINKED, or UNLINKED """
+""" Enum representing a graph (circuit board) and the state of a link between any two tiles """
 mutable struct Day09Grid
 	tiles::Matrix{Char}
+	ntiles::Int # number of tiles in the grid not counting obstructions
 	links::Array{Day09LinkState, 3} # indexed by (direction, row, col)
-	partner::Vector{Int} # for each chain end, the other end
-	ncells::Int
-	nlinks::Int
-	makesingleloop::Bool # true if it should form a single loop for part 2
+	nlinks::Int # link count
+	hamiltonian::Bool # true if it should form a single loop for part 2
+	otherend::Vector{Int} # for each chain end, the other end
 end
 
 function day09()
@@ -42,7 +42,7 @@ function day09()
         current == state && return
 
         dr, dc = DAY09_DIRECTIONS[dir]
-        g.makesingleloop && state == LINKED && joinchains!(g, id(row, col), id(row + dr, col + dc))
+        g.hamiltonian && state == LINKED && joinchains!(g, id(row, col), id(row + dr, col + dc))
         g.links[dir, row, col] = state
         if istile(g, row + dr, col + dc)
             g.links[DAY09_BACKWARDS[dir], row+dr, col+dc] = state
@@ -52,22 +52,22 @@ function day09()
 
     """ Join two chains at their ends """
     function joinchains!(g::Day09Grid, a, b)
-        end_a = g.partner[a]
-        end_b = g.partner[b]
+        end_a = g.otherend[a]
+        end_b = g.otherend[b]
         if end_a == b
-            g.nlinks + 1 == g.ncells || error("loop closed early")
+            g.nlinks + 1 == g.ntiles || error("loop closed early")
         else
-            g.partner[end_a] = end_b
-            g.partner[end_b] = end_a
+            g.otherend[end_a] = end_b
+            g.otherend[end_b] = end_a
         end
         g.nlinks += 1
     end
 
-    """ Construct a Day09Grid object from a matrix of tiles and a makesingleloop flag """
-    function makegraph!(tiles::Matrix{Char}, makesingleloop::Bool)
+    """ Construct a Day09Grid object from a matrix of tiles and a hamiltonian flag """
+    function makegraph!(tiles::Matrix{Char}, hamiltonian::Bool)
         rows, cols = size(tiles)
         g = Day09Grid(tiles, fill(UNKNOWN, 4, rows, cols), collect(1:(rows*cols)),
-            count(!=('#'), tiles), 0, makesingleloop)
+            count(!=('#'), tiles), 0, hamiltonian)
 
         for row ∈ 1:rows, col ∈ 1:cols
             istile(g, row, col) || continue
@@ -90,11 +90,11 @@ function day09()
 	""" Forbid a link that would close the loop before it covers every cell """
 	function blockclosing!(g::Day09Grid, row, col)
 		changed = false
-		g.nlinks + 1 < g.ncells || return changed
+		g.nlinks + 1 < g.ntiles || return changed
 		for dir ∈ DAY09_FORWARDS
 			g.links[dir, row, col] == UNKNOWN || continue
 			dr, dc = DAY09_DIRECTIONS[dir]
-			if g.partner[id(row, col)] == id(row + dr, col + dc)
+			if g.otherend[id(row, col)] == id(row + dr, col + dc)
 				linktile!(g, row, col, dir, UNLINKED)
 				changed = true
 			end
@@ -120,7 +120,7 @@ function day09()
 					elseif num_yes + num_unknown == 2
 						forced = LINKED
 					else
-						if g.makesingleloop
+						if g.hamiltonian
 							changed |= blockclosing!(g, row, col)
 						end
 						continue
@@ -140,19 +140,23 @@ function day09()
 	""" Calculate the total weight of the grid based on the completed tiles """
 	function calctime(g::Day09Grid)
 		total = UInt64(0)
+
 		for row ∈ 1:nrows, col ∈ 1:ncols
 			linked = 0
+
 			for dir ∈ DAY09_FORWARDS
 				if g.links[dir, row, col] == LINKED
 					linked |= (1 << (dir - 1))
 				end
 			end
+
 			shape = findfirst(s -> s.ends == linked, TRACES)
 			if shape !== nothing
 				# 1 + zero-based row + zero-based column * 1000
 				total += UInt64(TRACES[shape].weight) * UInt64(row + (col - 1) * 1000)
 			end
 		end
+
 		return total
 	end
 
