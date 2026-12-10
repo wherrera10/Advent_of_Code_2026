@@ -4,10 +4,10 @@ const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 """ Representation of a single maze compartment with precomputed next cells and distances to the shelter """
 struct Day10Maze
-    next::Matrix{Int}   # next[d, v]: cell reached from v going dir d (v itself if blocked)
-    dist::Vector{Int}   # steps from each cell to the shelter 'S' (-1 = unreachable)
-    start::Int
-    goal::Int
+    next::Matrix{Int} # next[d, v]: cell reached from v going dir d (v itself if blocked)
+    dist::Vector{Int} # steps from each cell to the shelter 'S' (-1 = unreachable)
+    start::Int # @ symbol position
+    goal::Int # 'S' symbol position
 end
 
 """ BFS from the source cell over the precomputed next matrix, returning distances to all cells """
@@ -15,7 +15,7 @@ function day10bfs(next::Matrix{Int}, source::Int)
     dist = fill(-1, size(next, 2))
     dist[source] = 0
     queue = [source]
-    for v in queue # not self modifying -- data, not code: Julia allows queue to grow as long as we only iterate
+    for v in queue # Julia allows queue to grow as long as we just keep iterating along it
         for d in 1:4
             u = next[d, v]
             if dist[u] < 0
@@ -32,12 +32,14 @@ function day10parsemaze(lines, offset, width)
     grid = [lines[r][offset+c] for r in eachindex(lines), c in 1:width]
     cells = findall(!=('#'), grid)
     id = zeros(Int, size(grid))
+
     for (v, p) in enumerate(cells)
         id[p] = v
     end
 
     dirs = CartesianIndex.(((-1, 0), (1, 0), (0, -1), (0, 1)))
     next = Matrix{Int}(undef, 4, length(cells))
+
     for (v, p) in enumerate(cells), d in 1:4
         q = p + dirs[d]
         next[d, v] = checkbounds(Bool, id, q) && id[q] != 0 ? id[q] : v
@@ -49,7 +51,7 @@ function day10parsemaze(lines, offset, width)
 end
 
 """ A* over the joint positions of all robots, packed as broadcast states into an integer """
-function solveviabroadcast(mazes::Vector{Day10Maze})
+function broadcast_a_star(mazes::Vector{Day10Maze})
     all(m -> m.dist[m.start] >= 0, mazes) || return nothing
 
     k = length(mazes)
@@ -58,7 +60,7 @@ function solveviabroadcast(mazes::Vector{Day10Maze})
     for j in 2:k
         weights[j] = Base.checked_mul(weights[j-1], sizes[j-1])
     end
-    Base.checked_mul(weights[k], sizes[k])   # error rather than silently overflow
+    Base.checked_mul(weights[k], sizes[k])   # error rather than silently overflow if input is too large
 
     start = 1 + sum((mazes[j].start - 1) * weights[j] for j in 1:k)
     goal = 1 + sum((mazes[j].goal - 1) * weights[j] for j in 1:k)
@@ -70,7 +72,7 @@ function solveviabroadcast(mazes::Vector{Day10Maze})
     push!(buckets[h0+1], (start, 0))
     pos = zeros(Int, k)
 
-    f = h0
+    f = h0 # priority of the current bucket
     while f < length(buckets)
         bucket = buckets[f+1]
         while !isempty(bucket)
@@ -120,7 +122,7 @@ function day10()
         part[1] *= sum(max(m.dist[m.start], 0) for m in mazes)
 
         if part[2] != 0
-            steps = solveviabroadcast(mazes)
+            steps = broadcast_a_star(mazes)
             if isnothing(steps)
                 @warn "No route to all shelters in region $i"
                 part[2] = 0
