@@ -1,8 +1,10 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 const day09surround = ((-1, 0), (1, 0), (0, -1), (0, 1))
+
+#NB: This takes over 20 seconds, so will certainly be replaced with a millisecond version once I write one :)
 
 function day09neighbors(mat, r, c)
     obstructioncount, damagecount = 0, 0
