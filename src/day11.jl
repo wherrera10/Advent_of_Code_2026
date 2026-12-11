@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "~/aoc_2026/data/"
+const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 
 # out-of-range default value for ranges
@@ -15,7 +15,7 @@ struct Day11Instruction
 end
 
 """ Sort ranges and merge overlapping or adjacent ones in place. """
-function day11mergeranges!(ranges)
+@inline function day11mergeranges!(ranges)
     isempty(ranges) && return ranges
     sort!(ranges; by = first)
     n = 1
@@ -28,21 +28,6 @@ function day11mergeranges!(ranges)
         end
     end
     return resize!(ranges, n)
-end
-
-""" Store in `out` all inputs that this instruction maps into `ranges`. """
-function day11preimage!(out, ranges, (; s, c, lo, hi)::Day11Instruction)
-    empty!(out)
-    for r in ranges
-        a, b = r.start, r.stop
-        x, y = minmax(s * (a - c), s * (b - c))
-        for piece in (max(x, lo):min(y, hi), # instruction to be conditionally applied
-            a:min(b, lo-1), # skipped if below condition
-            max(a, hi+1):b) # skipped if above condition
-            isempty(piece) || push!(out, piece)
-        end
-    end
-    return day11mergeranges!(out)
 end
 
 function day11()
@@ -69,14 +54,26 @@ function day11()
         lo <= acc <= hi && (acc = s * acc + c)
     end
 
+    part[1] = acc
+
     current, next = [target:target], UnitRange{Int}[]
 
     for instr in Iterators.reverse(instructions)
-        day11preimage!(next, current, instr)
+        empty!(next)
+        for r in current
+            a, b = r.start, r.stop
+            x, y = minmax(instr.s * (a - instr.c), instr.s * (b - instr.c))
+            for piece in (max(x, instr.lo):min(y, instr.hi), # instruction to be conditionally applied
+                a:min(b, instr.lo-1), # skipped if below condition
+                max(a, instr.hi+1):b) # skipped if above condition
+                isempty(piece) || push!(next, piece)
+            end
+        end
+        day11mergeranges!(next)
         current, next = next, current
     end
 
-    part = acc, sum(length, current; init = 0)
+    part[2] = sum(length, current; init = 0)
     return part
 end
 
