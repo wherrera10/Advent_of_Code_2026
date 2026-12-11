@@ -30,7 +30,7 @@ function day11mergeranges!(ranges)
     return resize!(ranges, n)
 end
 
-"Store in `out` all inputs that this instruction maps into `ranges`."
+""" Store in `out` all inputs that this instruction maps into `ranges`. """
 function day11preimage!(out, ranges, (; s, c, lo, hi)::Day11Instruction)
     empty!(out)
     for r in ranges
