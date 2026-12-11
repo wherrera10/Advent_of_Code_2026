@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 
 # out-of-range default value for ranges
