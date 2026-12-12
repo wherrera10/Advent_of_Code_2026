@@ -19,7 +19,7 @@ Total   0.0410649
 
 using BenchmarkTools, LinearAlgebra, HiGHS, JuMP
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 """ Take first 3 chars starting at index i, return number from 0 to 999 """
 @inline day01d3parse(s, i) = (s[i] - '0') * 100 + (s[i+1] - '0') * 10 + (s[i+2] - '0')
