@@ -69,10 +69,10 @@ function day09()
 		g = Day09Grid(tiles, count(!=('#'), tiles), fill(UNKNOWN, 4, rows, cols), 0,
 			collect(1:(rows*cols)), hamiltonian)
 
-		for row ∈ 1:rows, col ∈ 1:cols
+		for row in 1:rows, col in 1:cols
 			istile(g, row, col) || continue
 			shape = findfirst(s -> s.symbol == tiles[row, col], TRACES)
-			for dir ∈ DAY09_FORWARDS
+			for dir in DAY09_FORWARDS
 				dr, dc = DAY09_DIRECTIONS[dir]
 				istile(g, row + dr, col + dc) || linktile!(g, row, col, dir, UNLINKED)
 				if shape !== nothing
@@ -91,7 +91,7 @@ function day09()
 	function blockclosing!(g::Day09Grid, row, col)
 		changed = false
 		g.nlinks + 1 < g.ncells || return changed
-		for dir ∈ DAY09_FORWARDS
+		for dir in DAY09_FORWARDS
 			g.links[dir, row, col] == UNKNOWN || continue
 			dr, dc = DAY09_DIRECTIONS[dir]
 			if g.otherend[id(row, col)] == id(row + dr, col + dc)
@@ -107,8 +107,8 @@ function day09()
 		changed = true
 		while changed
 			changed = false
-			for row ∈ 1:nrows
-				for col ∈ 1:ncols
+			for row in 1:nrows
+				for col in 1:ncols
 					istile(g, row, col) || continue
 
 					num_yes = count(d -> g.links[d, row, col] == LINKED, DAY09_FORWARDS)
@@ -126,7 +126,7 @@ function day09()
 						continue
 					end
 
-					for dir ∈ DAY09_FORWARDS
+					for dir in DAY09_FORWARDS
 						if g.links[dir, row, col] == UNKNOWN
 							linktile!(g, row, col, dir, forced)
 						end
@@ -144,7 +144,7 @@ function day09()
 		for row ∈ 1:nrows, col ∈ 1:ncols
 			linked = 0
 
-			for dir ∈ DAY09_FORWARDS
+			for dir in DAY09_FORWARDS
 				if g.links[dir, row, col] == LINKED
 					linked |= (1 << (dir - 1))
 				end
