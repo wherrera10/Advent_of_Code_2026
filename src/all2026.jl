@@ -19,7 +19,7 @@ Total   0.0474271
 
 using BenchmarkTools, HiGHS, JuMP
 
-const DATA_DIR = "~/aoc_2026/data/"
+const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
 
 """ Take first 3 chars starting at index i, return number from 0 to 999 """
 @inline day01d3parse(s, i) = (s[i] - '0') * 100 + (s[i+1] - '0') * 10 + (s[i+2] - '0')
@@ -29,13 +29,13 @@ function day01()
     numbers = strip(read(DATA_DIR*"day01.txt", String))
     counts = zeros(Int, 1000)
 
-    for i ∈ 1:4:(length(numbers)-2)
+    for i in 1:4:(length(numbers)-2)
         counts[day01d3parse(numbers, i)] += 1
     end
 
-    pairs = sort!([p for p ∈ enumerate(counts) if p[2] > 0], by = p -> p[2])
-    part[1] = prod([x[1] for x ∈ pairs[(end-2):end]])
-    part[2] = prod([x[1] for x ∈ pairs[1:3]])
+    pairs = sort!([p for p in enumerate(counts) if p[2] > 0], by = p -> p[2])
+    part[1] = prod([x[1] for x in pairs[(end-2):end]])
+    part[2] = prod([x[1] for x in pairs[1:3]])
     return part # [71020800, 31507434]
 end
 
@@ -48,7 +48,7 @@ function day02()
     idx = 1
     part[1] = 0
 
-    for ch ∈ program
+    for ch in program
         if ch == 'r'
             nr += 1
         elseif ch == 'o'
@@ -76,14 +76,14 @@ function day03()
     forestmap = map(x -> x == '#', stack(readlines(DATA_DIR*"day03.txt"), dims = 1))
     nrows, ncols = size(forestmap)
     # just look at the trees, don't bother with empty spaces
-    trees = [(r, c) for r ∈ 1:nrows for c ∈ 1:ncols if forestmap[r, c]]
+    trees = [(r, c) for r in 1:nrows for c in 1:ncols if forestmap[r, c]]
 
-    for (k, tree) ∈ enumerate(trees)
+    for (k, tree) in enumerate(trees)
         r, c = tree
         # Skip if the current tree is on the last row or column
         r == nrows && continue
         c == ncols && continue
-        for l ∈ (k+1):length(trees)
+        for l in (k+1):length(trees)
             r2, c2 = trees[l] # this is the next tree to compare with the current one
             r2 == nrows && break
             dr, dc = r2 - r, c2 - c
@@ -107,12 +107,12 @@ function day04shortestsequence(input::AbstractString)
 
     all(==('?'), seq) && return 1 # if all characters '?' then shortest sequence is 1
 
-    for len ∈ 1:(seqlength-1)
+    for len in 1:(seqlength-1)
         empty!(instructions) # recycle instruction variable to reduce allocations
         append!(instructions, @view seq[1:len])
         found = true
 
-        for i ∈ 1:(seqlength-len)
+        for i in 1:(seqlength-len)
             instructionchar = seq[len+i] # start with second char looking for duplicates
             pos = mod1(i, len) # cycle instructions characters starting with first char
             barcodechar = instructions[pos]
@@ -137,7 +137,7 @@ function day04()
     inputtext = read(DATA_DIR*"day04.txt", String) |> strip
     barcodes = split(inputtext, "\n")
     bigbarcode = replace(inputtext, r"\s" => "")
-    part[1] = sum(day04shortestsequence(seq) for seq ∈ barcodes)
+    part[1] = sum(day04shortestsequence(seq) for seq in barcodes)
     part[2] = day04shortestsequence(bigbarcode)
     return part # [7874, 1772]
 end
@@ -150,7 +150,7 @@ function day05()
 
     buttontexts = split(read(DATA_DIR*"day05.txt", String), r"[\s\[\]]+", keepempty = false)
 
-    for s ∈ buttontexts
+    for s in buttontexts
         if contains(s, "->")
             d1, d2 = parse(Int, s[1:1]), parse(Int, s[4:end]) # assuming the format is "x->y"
             push!(matchdigits, d1)
@@ -176,26 +176,26 @@ function day05()
     numcount = 1
     digbuf = zeros(Int, 5)
 
-    for press ∈ 1:100
+    for press in 1:100
         newvalues .= false
-        for i ∈ 1:10000
+        for i in 1:10000
             !workingvalues[i] && continue
             val = i - 1
-            for (m, r) ∈ zip(matchdigits, replacedigits)
+            for (m, r) in zip(matchdigits, replacedigits)
                 digits!(digbuf, val)
                 d = @view digbuf[1:(val>999 ? 4 : val>99 ? 3 : val>9 ? 2 : 1)]
                 n = evalpoly(10, replace(d, m => r))
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
-            for d ∈ divs
+            for d in divs
                 n = val ÷ d
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
-            for m ∈ muls
+            for m in muls
                 n = val * m
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
-            for a ∈ appends
+            for a in appends
                 n = 10 * val + a
                 n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
             end
@@ -211,11 +211,11 @@ function day05()
 
         foundvalues .|= newvalues
         if press == 3
-            part[1] = sum(i - 1 for i ∈ 1:1000 if foundvalues[i])
+            part[1] = sum(i - 1 for i in 1:1000 if foundvalues[i])
         end
         newcount = count(foundvalues)
         if newcount == numcount
-            part[2] = sum(i - 1 for i ∈ 1:10000 if foundvalues[i])
+            part[2] = sum(i - 1 for i in 1:10000 if foundvalues[i])
             break
         end
         numcount = newcount
@@ -228,16 +228,16 @@ end
 function day06()
     part = [0, 0, 0]
     nodenumbers = [parse.(Int, split(line, r"[\-,]+", keepempty = false))
-                   for line ∈ readlines(DATA_DIR * "day06.txt")]
+                   for line in readlines(DATA_DIR * "day06.txt")]
     maxid = maximum(maximum, nodenumbers)
 
     # create the adjacency list for graph
-    adj = [Int[] for _ ∈ 1:maxid]
+    adj = [Int[] for _ in 1:maxid]
     deg = zeros(Int, maxid)
 
-    for nodes ∈ nodenumbers
+    for nodes in nodenumbers
         u = nodes[1]
-        for v ∈ @view nodes[2:end]
+        for v in @view nodes[2:end]
             push!(adj[u], v)
             push!(adj[v], u)
             deg[u] += 1
@@ -256,8 +256,8 @@ function day06()
         dist = fill(typemax(Int), maxid) # inacessible vertices have distance typemax(Int)
         dist[src] = 0
         q = [src]
-        for u ∈ q
-            for v ∈ adj[u]
+        for u in q
+            for v in adj[u]
                 if dist[v] == typemax(Int)
                     dist[v] = dist[u] + 1
                     push!(q, v)
@@ -279,7 +279,7 @@ function day06()
 
     # Part 1 – find the center of the grid
     mid = sidelength ÷ 2
-    for v ∈ 1:maxid
+    for v in 1:maxid
         if deg[v] > 0 && pos(v) == (mid, mid)
             part[1] = v
             break
@@ -289,7 +289,7 @@ function day06()
     # Part 2 – orient coordinate system using the three pinned lights then find vertex 2026
     pin1, pin2, pin3 = (1, 47, 30), (2, 29, 59), (3, 56, 35)
 
-    for mirrordiagonal ∈ (false, true), mirrorxaxis ∈ (-1, 1), mirroryaxis ∈ (-1, 1)
+    for mirrordiagonal in (false, true), mirrorxaxis in (-1, 1), mirroryaxis in (-1, 1)
         @inline transform(p) =
             mirrordiagonal ? (mirrorxaxis * p[2], mirroryaxis * p[1]) :
             (mirrorxaxis * p[1], mirroryaxis * p[2])
@@ -322,7 +322,7 @@ function day07()
     orderings = Vector{Tuple{String, String, String}}()
     allnames = Set{String}()
 
-    for instruction ∈ inputtext
+    for instruction in inputtext
         if contains(instruction, "from")
             arr = split(instruction, r"\s|,", keepempty = false)
             n1, n2 = arr[1], arr[end]
@@ -354,19 +354,19 @@ function day07()
     @variable(model, locy[name in allnames])
 
     # Add constraints for specified locations
-    for (name, (x, y)) ∈ locations
+    for (name, (x, y)) in locations
         @constraint(model, locx[name] == x)
         @constraint(model, locy[name] == y)
     end
 
     # Add constraints for relative positions (offset from another location)
-    for (location, ref_location, (dx, dy)) ∈ deltas
+    for (location, ref_location, (dx, dy)) in deltas
         @constraint(model, locx[location] == locx[ref_location] + dx)
         @constraint(model, locy[location] == locy[ref_location] + dy)
     end
 
     # Add constraints for midpoint locations (between two locations)
-    for (midpoint, loc1, loc2) ∈ orderings
+    for (midpoint, loc1, loc2) in orderings
         @constraint(model, locx[midpoint] == (locx[loc1] + locx[loc2]) / 2)
         @constraint(model, locy[midpoint] == (locy[loc1] + locy[loc2]) / 2)
     end
@@ -410,10 +410,10 @@ function day08()
     passstart = parse(Int, lines[2][(findlast(isspace, lines[2])+1):end])
     passlength = parse(Int, lines[3][(findlast(isspace, lines[3])+1):end])
 
-    part[1] = prod(day08findchar(seed, i) for i ∈ passstart:(passstart+passlength-1))
+    part[1] = prod(day08findchar(seed, i) for i in passstart:(passstart+passlength-1))
 
     bigstart = passstart + 100000000000000
-    part[2] = prod(day08findchar(seed, i) for i ∈ bigstart:(bigstart+passlength-1))
+    part[2] = prod(day08findchar(seed, i) for i in bigstart:(bigstart+passlength-1))
 
     return part
 end
@@ -485,10 +485,10 @@ function day09()
         g = Day09Grid(tiles, count(!=('#'), tiles), fill(UNKNOWN, 4, rows, cols), 0,
             collect(1:(rows*cols)), hamiltonian)
 
-        for row ∈ 1:rows, col ∈ 1:cols
+        for row in 1:rows, col in 1:cols
             istile(g, row, col) || continue
             shape = findfirst(s -> s.symbol == tiles[row, col], DAY09_TRACES)
-            for dir ∈ DAY09_FORWARDS
+            for dir in DAY09_FORWARDS
                 dr, dc = DAY09_DIRECTIONS[dir]
                 istile(g, row + dr, col + dc) || linktile!(g, row, col, dir, UNLINKED)
                 if shape !== nothing
@@ -507,7 +507,7 @@ function day09()
     function blockclosing!(g::Day09Grid, row, col)
         changed = false
         g.nlinks + 1 < g.ncells || return changed
-        for dir ∈ DAY09_FORWARDS
+        for dir in DAY09_FORWARDS
             g.links[dir, row, col] == UNKNOWN || continue
             dr, dc = DAY09_DIRECTIONS[dir]
             if g.otherend[id(row, col)] == id(row + dr, col + dc)
@@ -523,8 +523,8 @@ function day09()
         changed = true
         while changed
             changed = false
-            for row ∈ 1:nrows
-                for col ∈ 1:ncols
+            for row in 1:nrows
+                for col in 1:ncols
                     istile(g, row, col) || continue
 
                     num_yes = count(d -> g.links[d, row, col] == LINKED, DAY09_FORWARDS)
@@ -542,7 +542,7 @@ function day09()
                         continue
                     end
 
-                    for dir ∈ DAY09_FORWARDS
+                    for dir in DAY09_FORWARDS
                         if g.links[dir, row, col] == UNKNOWN
                             linktile!(g, row, col, dir, forced)
                         end
@@ -557,10 +557,10 @@ function day09()
     function calctime(g::Day09Grid)
         total = UInt64(0)
 
-        for row ∈ 1:nrows, col ∈ 1:ncols
+        for row in 1:nrows, col in 1:ncols
             linked = 0
 
-            for dir ∈ DAY09_FORWARDS
+            for dir in DAY09_FORWARDS
                 if g.links[dir, row, col] == LINKED
                     linked |= (1 << (dir - 1))
                 end
@@ -599,8 +599,8 @@ function day10bfs(next::Matrix{Int}, source::Int)
     dist = fill(-1, size(next, 2))
     dist[source] = 0
     queue = [source]
-    for v ∈ queue # Julia allows queue to grow as long as we just keep iterating along it
-        for d ∈ 1:4
+    for v in queue # Julia allows queue to grow as long as we just keep iterating along it
+        for d in 1:4
             u = next[d, v]
             if dist[u] < 0
                 dist[u] = dist[v] + 1
@@ -612,18 +612,18 @@ function day10bfs(next::Matrix{Int}, source::Int)
 end
 """ Parse a single maze compartment from the input lines, given the column offset and width """
 function day10parsemaze(lines, offset, width)
-    grid = [lines[r][offset+c] for r ∈ eachindex(lines), c ∈ 1:width]
+    grid = [lines[r][offset+c] for r in eachindex(lines), c in 1:width]
     cells = findall(!=('#'), grid)
     id = zeros(Int, size(grid))
 
-    for (v, p) ∈ enumerate(cells)
+    for (v, p) in enumerate(cells)
         id[p] = v
     end
 
     dirs = CartesianIndex.(((-1, 0), (1, 0), (0, -1), (0, 1)))
     next = Matrix{Int}(undef, 4, length(cells))
 
-    for (v, p) ∈ enumerate(cells), d ∈ 1:4
+    for (v, p) in enumerate(cells), d in 1:4
         q = p + dirs[d]
         next[d, v] = checkbounds(Bool, id, q) && id[q] != 0 ? id[q] : v
     end
@@ -637,20 +637,20 @@ function broadcast_a_star(mazes::Vector{Day10Maze})
     all(m -> m.dist[m.start] >= 0, mazes) || return nothing
 
     k = length(mazes)
-    sizes = [length(m.dist) for m ∈ mazes]
+    sizes = [length(m.dist) for m in mazes]
     weights = ones(Int, k)
-    for j ∈ 2:k
+    for j in 2:k
         weights[j] = Base.checked_mul(weights[j-1], sizes[j-1])
     end
     Base.checked_mul(weights[k], sizes[k])   # error rather than silently overflow if input is too large
 
-    start = 1 + sum((mazes[j].start - 1) * weights[j] for j ∈ 1:k)
-    goal = 1 + sum((mazes[j].goal - 1) * weights[j] for j ∈ 1:k)
-    h0 = maximum(m.dist[m.start] for m ∈ mazes)
+    start = 1 + sum((mazes[j].start - 1) * weights[j] for j in 1:k)
+    goal = 1 + sum((mazes[j].goal - 1) * weights[j] for j in 1:k)
+    h0 = maximum(m.dist[m.start] for m in mazes)
 
     bestg = Dict(start => 0)
     # buckets[f+1] holds (state, g) pairs with priority f
-    buckets = [Tuple{Int, Int}[] for _ ∈ 0:h0]
+    buckets = [Tuple{Int, Int}[] for _ in 0:h0]
     push!(buckets[h0+1], (start, 0))
     pos = zeros(Int, k)
 
@@ -663,14 +663,14 @@ function broadcast_a_star(mazes::Vector{Day10Maze})
             state == goal && return g
 
             rest = state - 1
-            for j ∈ 1:k
+            for j in 1:k
                 rest, p = divrem(rest, sizes[j])
                 pos[j] = p + 1
             end
 
-            for d ∈ 1:4
+            for d in 1:4
                 nextstate, h = 1, 0
-                for j ∈ 1:k
+                for j in 1:k
                     v = mazes[j].next[d, pos[j]]
                     nextstate += (v - 1) * weights[j]
                     h = max(h, mazes[j].dist[v])
@@ -696,12 +696,12 @@ function day10()
     part2best = zeros(Int, length(regions))
     part = [1, 1]
 
-    Threads.@threads for i ∈ eachindex(regions)
+    Threads.@threads for i in eachindex(regions)
         lines = split(regions[i], "\n", keepempty = false)
         nrobots = count(==('@'), lines[2])
         step = length(lines[1]) ÷ nrobots # NB: adjacent maze compartments share a wall
-        mazes = [day10parsemaze(lines, (j - 1) * step, step + 1) for j ∈ 1:nrobots]
-        part1sums[i] = sum(max(m.dist[m.start], 0) for m ∈ mazes)
+        mazes = [day10parsemaze(lines, (j - 1) * step, step + 1) for j in 1:nrobots]
+        part1sums[i] = sum(max(m.dist[m.start], 0) for m in mazes)
         part2best[i] = broadcast_a_star(mazes)
     end
 
@@ -724,7 +724,7 @@ end
     isempty(ranges) && return ranges
     sort!(ranges; by = first)
     n = 1
-    for k ∈ 2:length(ranges)
+    for k in 2:length(ranges)
         r = ranges[k]
         if r.start <= ranges[n].stop + 1
             ranges[n] = ranges[n].start:max(ranges[n].stop, r.stop)
@@ -737,10 +737,10 @@ end
 """ Store in `out` all inputs that this instruction maps into `ranges`. """
 @inline function day11preimage!(out, ranges, (; s, c, lo, hi)::Day11Instruction)
     empty!(out)
-    for r ∈ ranges
+    for r in ranges
         a, b = r.start, r.stop
         x, y = minmax(s * (a - c), s * (b - c))
-        for piece ∈ (max(x, lo):min(y, hi), # instruction to be conditionally applied
+        for piece in (max(x, lo):min(y, hi), # instruction to be conditionally applied
             a:min(b, lo-1), # skipped if below condition
             max(a, hi+1):b) # skipped if above condition
             isempty(piece) || push!(out, piece)
@@ -752,7 +752,7 @@ function day11()
     part = [0, 0]
     instructions = Day11Instruction[]
 
-    for line ∈ readlines(DATA_DIR * "day11.txt")
+    for line in readlines(DATA_DIR * "day11.txt")
         t = split(line)
         add = t[4] == "+"
         c = parse(Int, t[add ? 5 : 3])
@@ -768,13 +768,13 @@ function day11()
     target = 2026
     acc = target
 
-    for (; s, c, lo, hi) ∈ instructions
+    for (; s, c, lo, hi) in instructions
         lo <= acc <= hi && (acc = s * acc + c)
     end
 
     current, next = [target:target], UnitRange{Int}[]
 
-    for instr ∈ Iterators.reverse(instructions)
+    for instr in Iterators.reverse(instructions)
         day11preimage!(next, current, instr)
         current, next = next, current
     end
@@ -891,7 +891,7 @@ end
 function time2026()
     tsum = 0.0
     println(" Day     Seconds\n=================")
-    for f ∈ [day01, day02, day03, day04, day05, day06, day07, day08, day09, day10, day11, day12]
+    for f in [day01, day02, day03, day04, day05, day06, day07, day08, day09, day10, day11, day12]
         t = @belapsed $f()
         println(f, "   ", t)
         tsum += t
@@ -900,3 +900,4 @@ function time2026()
 end
 
 time2026()
+
