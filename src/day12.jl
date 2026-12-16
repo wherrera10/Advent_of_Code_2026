@@ -1,6 +1,8 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
+
+
 const STEPS = CartesianIndex.(((-1, 0), (1, 0), (0, 1), (0, -1))) # N, S, E, W
 const OPPOSITE = (2, 1, 4, 3)
 const UNREACHABLE = typemax(Int) ÷ 2 # bigger than max room dimension and safe to add to
