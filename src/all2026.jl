@@ -810,7 +810,7 @@ function day12mazedoors(maze)
     end
     return result
 end
-""" Push an item onto heap (used to memoize shortest paths). """
+""" Push an item onto min-priority queue used for Dijkstra shortest paths. """
 @inline function day12heappush!(heap, item)
     push!(heap, item)
     i = length(heap)
@@ -820,7 +820,7 @@ end
     end
     heap[i] = item
 end
-""" Pop the smallest item from the min-heap used to memoize shortest paths. """
+""" Pop the smallest item from the min-priority queue used for Dijkstra shortest paths. """
 @inline function day12heappop!(heap)
     top, last = heap[1], pop!(heap)
     isempty(heap) && return top
@@ -834,7 +834,7 @@ end
     heap[i] = last
     return top
 end
-""" Door distances of a room, given its layout and distances defined by child rooms. """
+""" Dijkstra door distances of a room, given its layout and distances defined by child rooms. """
 function day12compose(layout, child, sources = 1:3)
     cells, ids = CartesianIndices(layout), LinearIndices(layout)
     doors = map(p -> ids[p], day12doorcells(size(layout, 1)))
