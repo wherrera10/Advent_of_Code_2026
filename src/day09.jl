@@ -1,6 +1,6 @@
 using BenchmarkTools
 
-const DATA_DIR = "/users/wherr/Documents/Julia Programs/aoc_2026/data/"
+const DATA_DIR = "~/aoc_2026/data/"
 
 
 const DAY09_DIRECTIONS = ((-1, 0), (1, 0), (0, -1), (0, 1))
