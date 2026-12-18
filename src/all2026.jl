@@ -419,172 +419,143 @@ function day08()
 end
 
 
-const DAY09_DIRECTIONS = ((-1, 0), (1, 0), (0, -1), (0, 1))
-const DAY09_FORWARDS = (1, 2, 3, 4)
-const DAY09_BACKWARDS = (2, 1, 4, 3)
-
-const DAY09_TRACES = (
-    (symbol = '|', weight = 2, ends = 1 | 2),
-    (symbol = '-', weight = 3, ends = 4 | 8),
-    (symbol = 'F', weight = 5, ends = 2 | 8),
-    (symbol = '7', weight = 7, ends = 2 | 4),
-    (symbol = 'L', weight = 11, ends = 1 | 8),
-    (symbol = 'J', weight = 13, ends = 1 | 4),
+const UP    = 0x01
+const DOWN  = 0x02
+const LEFT  = 0x04
+const RIGHT = 0x08
+const DOT  = UInt8('.')
+const WALL = UInt8('#')   # padding around the grid
+const PIPES = (
+    UInt8('|') => UP   | DOWN,
+    UInt8('-') => LEFT | RIGHT,
+    UInt8('L') => UP   | RIGHT,
+    UInt8('J') => UP   | LEFT,
+    UInt8('7') => DOWN | LEFT,
+    UInt8('F') => DOWN | RIGHT,
 )
-
-@enum Day09LinkState UNKNOWN LINKED UNLINKED
-
-""" Struct representing a graph (circuit board) and the states of links between tiles """
-mutable struct Day09Grid
-    tiles::Matrix{Char}
-    ncells::Int
-    links::Array{Day09LinkState, 3} # indexed by (direction, row, col)
-    nlinks::Int
-    otherend::Vector{Int} # for each chain end, the other end
-    hamiltonian::Bool # true if it should form a single loop for part 2
+const CONN = let t = zeros(UInt8, 256)
+    for (ch, m) in PIPES
+        t[Int(ch) + 1] = m
+    end
+    t
 end
-
-function day09()
-    part = [0, 0]
-    mat = stack(readlines(DATA_DIR*"day09.txt"), dims = 1)
-    nrows, ncols = size(mat)
-
-    """ Check if an object at (row, col) is an actual tile (not '#' and within bounds) """
-    @inline istile(g, row, col) = checkbounds(Bool, g.tiles, row, col) && g.tiles[row, col] != '#'
-
-    """ Set the state of a link between two tiles """
-    function linktile!(g::Day09Grid, row, col, dir, state::Day09LinkState)
-        current = g.links[dir, row, col]
-        current == state && return
-
-        dr, dc = DAY09_DIRECTIONS[dir]
-        g.hamiltonian && state == LINKED && joinchains!(g, id(row, col), id(row + dr, col + dc))
-        g.links[dir, row, col] = state
-        if istile(g, row + dr, col + dc)
-            g.links[DAY09_BACKWARDS[dir], row+dr, col+dc] = state
-        end
-        return
+const PIPE_OF = let t = zeros(UInt8, 16)
+    for (ch, m) in PIPES
+        t[Int(m) + 1] = ch
     end
-
-    """ Join two chains at their ends """
-    function joinchains!(g::Day09Grid, a, b)
-        end_a = g.otherend[a]
-        end_b = g.otherend[b]
-        if end_a == b
-            g.nlinks + 1 == g.ncells || error("loop closed early")
+    t
+end
+const MULT = let t = zeros(Int, 256)
+    for (ch, m) in zip("|-F7LJ", (2, 3, 5, 7, 11, 13))
+        t[Int(ch) + 1] = m
+    end
+    t
+end
+@inline day09opposite(m::UInt8) = ((m & 0x05) << 1) | ((m & 0x0a) >> 1)
+@inline day09offset(d::UInt8, R::Int) = d == UP ? -1 : d == DOWN ? 1 : d == LEFT ? -R : R
+@inline function day09neighbormasks(g::Matrix{UInt8}, i::Int, R::Int)
+    open_m = 0x00
+    wall_m = 0x00
+    for (d, off) in ((UP, -1), (DOWN, 1), (LEFT, -R), (RIGHT, R))
+        nb = g[i + off]
+        nb == DOT && continue
+        if (CONN[nb + 1] & day09opposite(d)) != 0
+            open_m |= d
         else
-            g.otherend[end_a] = end_b
-            g.otherend[end_b] = end_a
+            wall_m |= d
         end
-        g.nlinks += 1
     end
-
-    """ Construct a Day09Grid object from a matrix of tiles and a hamiltonian flag """
-    function makegraph!(tiles::Matrix{Char}, hamiltonian::Bool)
-        rows, cols = size(tiles)
-        g = Day09Grid(tiles, count(!=('#'), tiles), fill(UNKNOWN, 4, rows, cols), 0,
-            collect(1:(rows*cols)), hamiltonian)
-
-        for row in 1:rows, col in 1:cols
-            istile(g, row, col) || continue
-            shape = findfirst(s -> s.symbol == tiles[row, col], DAY09_TRACES)
-            for dir in DAY09_FORWARDS
-                dr, dc = DAY09_DIRECTIONS[dir]
-                istile(g, row + dr, col + dc) || linktile!(g, row, col, dir, UNLINKED)
-                if shape !== nothing
-                    linked = DAY09_TRACES[shape].ends & (1 << (dir - 1)) != 0
-                    linktile!(g, row, col, dir, linked ? LINKED : UNLINKED)
-                end
-            end
-        end
-        return g
+    return open_m, wall_m
+end
+@inline function day09localrule(open_m::UInt8, wall_m::UInt8)
+    count_ones(open_m) == 2 && return open_m
+    count_ones(wall_m) == 2 && return 0x0f ⊻ wall_m
+    return 0x00
+end
+function day09traceend(g::Matrix{UInt8}, i::Int, d::UInt8, R::Int)
+    cur = i + day09offset(d, R)
+    while true
+        m = CONN[g[cur] + 1]
+        m == 0 && return cur
+        d = m & ~day09opposite(d)
+        cur += day09offset(d, R)
     end
-
-    """ Compute a unique ID for the cell at (row, col) """
-    id(row, col) = (row - 1) * ncols + col
-
-    """ Forbid a link that would close the loop before it covers every cell """
-    function blockclosing!(g::Day09Grid, row, col)
-        changed = false
-        g.nlinks + 1 < g.ncells || return changed
-        for dir in DAY09_FORWARDS
-            g.links[dir, row, col] == UNKNOWN || continue
-            dr, dc = DAY09_DIRECTIONS[dir]
-            if g.otherend[id(row, col)] == id(row + dr, col + dc)
-                linktile!(g, row, col, dir, UNLINKED)
-                changed = true
-            end
-        end
-        return changed
+end
+function day09rule3mask(g::Matrix{UInt8}, i::Int, open_m::UInt8, wall_m::UInt8, R::Int)
+    (count_ones(open_m) == 1 && count_ones(wall_m) == 1) || return 0x00
+    free = 0x0f ⊻ open_m ⊻ wall_m
+    c1 = free & -free
+    c2 = free ⊻ c1
+    other = day09traceend(g, i, open_m, R)
+    other == i + day09offset(c1, R) && return open_m | c2
+    other == i + day09offset(c2, R) && return open_m | c1
+    return 0x00
+end
+@inline function day09pushunknownneighbors!(stack::Vector{Int}, g::Matrix{UInt8}, i::Int, R::Int)
+    for off in (-1, 1, -R, R)
+        g[i + off] == DOT && push!(stack, i + off)
     end
+end
+function day09propagate!(g::Matrix{UInt8}, stack::Vector{Int}, R::Int)
+    while !isempty(stack)
+        i = pop!(stack)
+        g[i] == DOT || continue
+        open_m, wall_m = day09neighbormasks(g, i, R)
+        mask = day09localrule(open_m, wall_m)
+        mask == 0 && continue
+        g[i] = PIPE_OF[mask + 1]
+        day09pushunknownneighbors!(stack, g, i, R)
+    end
+end
+function day09filljunctions!(g::Matrix{UInt8}, use_rule3::Bool = false)
+    R, C = size(g)
+    remaining = [r + (c - 1) * R for c in 2:C-1 for r in 2:R-1 if g[r, c] == DOT]
+    stack = copy(remaining)
+    day09propagate!(g, stack, R)
 
-    """ Reduce the links in the grid until no more changes occur """
-    function reducelinks!(g::Day09Grid)
+    if use_rule3
         changed = true
+
         while changed
             changed = false
-            for row in 1:nrows
-                for col in 1:ncols
-                    istile(g, row, col) || continue
-
-                    num_yes = count(d -> g.links[d, row, col] == LINKED, DAY09_FORWARDS)
-                    num_unknown = count(d -> g.links[d, row, col] == UNKNOWN, DAY09_FORWARDS)
-                    num_unknown == 0 && continue
-
-                    if num_yes == 2
-                        forced = UNLINKED
-                    elseif num_yes + num_unknown == 2
-                        forced = LINKED
-                    else
-                        if g.hamiltonian
-                            changed |= blockclosing!(g, row, col)
-                        end
-                        continue
-                    end
-
-                    for dir in DAY09_FORWARDS
-                        if g.links[dir, row, col] == UNKNOWN
-                            linktile!(g, row, col, dir, forced)
-                        end
-                    end
-                    changed = true
-                end
+            filter!(i -> g[i] == DOT, remaining)
+            for i in remaining
+                g[i] == DOT || continue
+                open_m, wall_m = day09neighbormasks(g, i, R)
+                mask = day09rule3mask(g, i, open_m, wall_m, R)
+                mask == 0 && continue
+                g[i] = PIPE_OF[mask + 1]
+                day09pushunknownneighbors!(stack, g, i, R)
+                changed = true
             end
-        end
-    end
-
-    """ Calculate the total weight of the grid based on the completed tiles """
-    function calctime(g::Day09Grid)
-        total = UInt64(0)
-
-        for row in 1:nrows, col in 1:ncols
-            linked = 0
-
-            for dir in DAY09_FORWARDS
-                if g.links[dir, row, col] == LINKED
-                    linked |= (1 << (dir - 1))
-                end
-            end
-
-            shape = findfirst(s -> s.ends == linked, DAY09_TRACES)
-            if shape !== nothing
-                # 1 + zero-based row + zero-based column * 1000
-                total += UInt64(DAY09_TRACES[shape].weight) * UInt64(row + (col - 1) * 1000)
-            end
+            day09propagate!(g, stack, R)
         end
 
-        return total
     end
-
-
-    gpart1 = makegraph!(mat, false)
-    reducelinks!(gpart1)
-    part[1] = calctime(gpart1)
-
-    gpart2 = makegraph!(mat, true)
-    reducelinks!(gpart2)
-    part[2] = calctime(gpart2)
-    return part # [8027335701, 8736555205]
+    return g
+end
+function day09checksum(g::Matrix{UInt8})
+    R, C = size(g)
+    res = 0
+    for c in 2:C-1, r in 2:R-1
+        m = MULT[g[r, c] + 1]
+        m == 0 && continue
+        res += (1000 * (c - 2) + (r - 2) + 1) * m   # 0-based (r, c)
+    end
+    return res
+end
+function day09()
+	part = [0, 0]
+    lines = readlines(DATA_DIR * "day09.txt")
+    rows  = length(lines)
+    cols  = maximum(ncodeunits, lines)
+    g = fill(WALL, rows + 2, cols + 2)
+    for (r, line) in enumerate(lines), (c, b) in enumerate(codeunits(line))
+        g[r + 1, c + 1] = b
+    end
+    part[1] = day09checksum(day09filljunctions!(copy(g), false))
+    part[2] = day09checksum(day09filljunctions!(copy(g), true))
+    return part
 end
 
 """ Representation of a single maze compartment with precomputed next cells and distances to the shelter """
