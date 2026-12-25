@@ -62,8 +62,7 @@ function day07()
     end
 
     A = sparse(rows, cols, coefficients, length(rhs), length(index))
-    # some names may be left undetermined by the clues; \ still finds a solution
-    coords = A \ [p[k] for p in rhs, k in 1:2]
+    coords = A \ [p[k] for p in rhs, k in 1:2] # \ to solve matrix equation for coordinates
 
     part = [Tuple(round.(Int, coords[index[name], :])) for name in ("SHOVEL", "X")]
 
