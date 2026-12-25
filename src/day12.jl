@@ -2,7 +2,6 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
-
 const STEPS = CartesianIndex.(((-1, 0), (1, 0), (0, 1), (0, -1))) # N, S, E, W
 const OPPOSITE = (2, 1, 4, 3)
 const UNREACHABLE = typemax(Int) ÷ 2 # bigger than max room dimension and safe to add to
@@ -33,7 +32,7 @@ function day12mazedoors(maze)
     return result
 end
 
-""" Push an item onto heap (used to memoize shortest paths). """
+""" Push an item onto min-priority queue used for Dijkstra shortest paths. """
 @inline function day12heappush!(heap, item)
     push!(heap, item)
     i = length(heap)
@@ -44,7 +43,7 @@ end
     heap[i] = item
 end
 
-""" Pop the smallest item from the min-heap used to memoize shortest paths. """
+""" Pop the smallest item from the min-priority queue used for Dijkstra shortest paths. """
 @inline function day12heappop!(heap)
     top, last = heap[1], pop!(heap)
     isempty(heap) && return top
@@ -59,7 +58,7 @@ end
     return top
 end
 
-""" Door distances of a room, given its layout and distances defined by child rooms. """
+""" Dijkstra door distances of a room, given its layout and distances defined by child rooms. """
 function day12compose(layout, child, sources = 1:3)
     cells, ids = CartesianIndices(layout), LinearIndices(layout)
     doors = map(p -> ids[p], day12doorcells(size(layout, 1)))
