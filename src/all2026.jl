@@ -1,23 +1,23 @@
 """
  Day     Seconds
 =================
-day01   3.02e-5
-day02   2.53e-5
-day03   0.0010203
-day04   0.000702
-day05   0.0005891
-day06   0.0005435
-day07   0.004993
-day08   2.51e-5
-day09   0.0146939
-day10   0.0149727
-day11   0.0034127
-day12   0.0064193
+day01   3.09e-5
+day02   2.58e-5
+day03   0.0010121
+day04   0.0006934
+day05   0.0005679
+day06   0.0005386
+day07   0.0006149
+day08   2.6e-5
+day09   0.0012323
+day10   0.0076136
+day11   0.0036348
+day12   0.0064295
 =================
-Total   0.0474271
+Total   0.0224198
 """
 
-using BenchmarkTools, HiGHS, JuMP
+using Test, BenchmarkTools, OffsetArrays, SparseArrays
 
 const DATA_DIR = "~/aoc_2026/data/"
 
@@ -38,6 +38,8 @@ function day01()
     part[2] = prod([x[1] for x in pairs[1:3]])
     return part # [71020800, 31507434]
 end
+
+@test day01() == [71020800, 31507434]
 
 
 function day02()
@@ -71,6 +73,8 @@ function day02()
     return part # [3798, 6313]
 end
 
+@test day02() == [3798, 6313]
+
 function day03()
     part = [0, 0]
     forestmap = map(x -> x == '#', stack(readlines(DATA_DIR*"day03.txt"), dims = 1))
@@ -98,6 +102,8 @@ function day03()
     return part # [290, 1115]
 end
 
+@test day03() == [290, 1115]
+
 
 """ Find the shortest repeating instructions that can generate input sequence """
 function day04shortestsequence(input::AbstractString)
@@ -108,7 +114,7 @@ function day04shortestsequence(input::AbstractString)
     all(==('?'), seq) && return 1 # if all characters '?' then shortest sequence is 1
 
     for len in 1:(seqlength-1)
-        empty!(instructions) # recycle instruction variable to reduce allocations
+        empty!(instructions) # re-use instructions memory within loop
         append!(instructions, @view seq[1:len])
         found = true
 
@@ -142,6 +148,8 @@ function day04()
     return part # [7874, 1772]
 end
 
+@test day04() == [7874, 1772]
+
 
 function day05()
     part = [0, 0]
@@ -152,7 +160,7 @@ function day05()
 
     for s in buttontexts
         if contains(s, "->")
-            d1, d2 = parse(Int, s[1:1]), parse(Int, s[4:end]) # assuming the format is "x->y"
+            d1, d2 = parse(Int, s[1:1]), parse(Int, s[4:end]) # assumes the format is "x->y"
             push!(matchdigits, d1)
             push!(replacedigits, d2)
         elseif s[1] == '/'
@@ -169,53 +177,52 @@ function day05()
         end
     end
 
-    foundvalues = falses(10000) # array to track which foundvalues are present
-    foundvalues[1] = true # initial value 0 is present
+    foundvalues = OffsetArray(zeros(Bool, 10000), 0:9999) # indexed by value: which values are present
+    foundvalues[0] = true # initial value 0 is present
     workingvalues = copy(foundvalues) # array to track values being worked on
-    newvalues = falses(10000)
+    newvalues = OffsetArray(zeros(Bool, 10000), 0:9999)
     numcount = 1
     digbuf = zeros(Int, 5)
 
     for press in 1:100
         newvalues .= false
-        for i in 1:10000
-            !workingvalues[i] && continue
-            val = i - 1
+        for val in eachindex(workingvalues)
+            !workingvalues[val] && continue
             for (m, r) in zip(matchdigits, replacedigits)
                 digits!(digbuf, val)
                 d = @view digbuf[1:(val>999 ? 4 : val>99 ? 3 : val>9 ? 2 : 1)]
                 n = evalpoly(10, replace(d, m => r))
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
             for d in divs
                 n = val ÷ d
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
             for m in muls
                 n = val * m
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
             for a in appends
                 n = 10 * val + a
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
             if octs
                 n = evalpoly(10, digits!(digbuf, val, base = 8))
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
             if bksp
                 n = val ÷ 10
-                n < 10000 && !foundvalues[n+1] && (newvalues[n+1] = true)
+                n < 10000 && !foundvalues[n] && (newvalues[n] = true)
             end
         end
 
         foundvalues .|= newvalues
         if press == 3
-            part[1] = sum(i - 1 for i in 1:1000 if foundvalues[i])
+            part[1] = sum(v for v in 0:999 if foundvalues[v])
         end
         newcount = count(foundvalues)
         if newcount == numcount
-            part[2] = sum(i - 1 for i in 1:10000 if foundvalues[i])
+            part[2] = sum(v for v in eachindex(foundvalues) if foundvalues[v])
             break
         end
         numcount = newcount
@@ -224,6 +231,8 @@ function day05()
 
     return part # [21665, 40020712]
 end
+
+@test day05() == [21665, 40020712]
 
 function day06()
     part = [0, 0, 0]
@@ -313,9 +322,10 @@ function day06()
     return part # [1625, 27, 54]
 end
 
+@test day06() == [1625, 27, 54]
+
 const XY = Tuple{Int, Int}
 function day07()
-    part = [(0, 0), (0, 0)]
     inputtext = readlines(DATA_DIR * "day07.txt")
     locations = Vector{Tuple{String, XY}}()
     deltas = Vector{Tuple{String, String, XY}}()
@@ -345,48 +355,40 @@ function day07()
         end
     end
 
-    # Set up JuMP model for constraint satisfaction
-    model = Model(HiGHS.Optimizer)
-    set_silent(model)
+    # Every constraint is a linear equation in the unknown points, so solve all together.
+    index = Dict(name => i for (i, name) in enumerate(allnames))
+    rows, cols, coefficients = Int[], Int[], Float64[]
+    rhs = XY[]
 
-    # Create variables for each location's x and y coordinates
-    @variable(model, locx[name in allnames])
-    @variable(model, locy[name in allnames])
-
-    # Add constraints for specified locations
-    for (name, (x, y)) in locations
-        @constraint(model, locx[name] == x)
-        @constraint(model, locy[name] == y)
+    """ Add the equation: sum of coefficient * point[name] == value """
+    function addequation!(value, terms...)
+        push!(rhs, value)
+        for (name, coefficient) in terms
+            push!(rows, length(rhs))
+            push!(cols, index[name])
+            push!(coefficients, coefficient)
+        end
     end
 
-    # Add constraints for relative positions (offset from another location)
-    for (location, ref_location, (dx, dy)) in deltas
-        @constraint(model, locx[location] == locx[ref_location] + dx)
-        @constraint(model, locy[location] == locy[ref_location] + dy)
+    for (name, point) in locations
+        addequation!(point, name => 1)
     end
-
-    # Add constraints for midpoint locations (between two locations)
+    for (location, ref_location, offset) in deltas
+        addequation!(offset, location => 1, ref_location => -1)
+    end
     for (midpoint, loc1, loc2) in orderings
-        @constraint(model, locx[midpoint] == (locx[loc1] + locx[loc2]) / 2)
-        @constraint(model, locy[midpoint] == (locy[loc1] + locy[loc2]) / 2)
+        addequation!((0, 0), midpoint => 2, loc1 => -1, loc2 => -1)
     end
 
-    # Solve the model
-    optimize!(model)
+    A = sparse(rows, cols, coefficients, length(rhs), length(index))
+    coords = A \ [p[k] for p in rhs, k in 1:2] # \ to solve matrix equation for coordinates
 
-    # Extract SHOVEL location
-    shovelx = Int(round(value(locx["SHOVEL"])))
-    shovely = Int(round(value(locy["SHOVEL"])))
-
-    part[1] = (shovelx, shovely)
-    # Extract X location
-    xx = Int(round(value(locx["X"])))
-    xy = Int(round(value(locy["X"])))
-
-    part[2] = (xx, xy)
+    part = [Tuple(round.(Int, coords[index[name], :])) for name in ("SHOVEL", "X")]
 
     return part # [(17517, 15487), (15699, 13150)]
 end
+
+@test day07() == [(17517, 15487), (15699, 13150)]
 
 """ Day 08 find character function for triangular sequence based password generation """
 function day08findchar(seed::AbstractString, pos::Integer)::Char
@@ -415,8 +417,10 @@ function day08()
     bigstart = passstart + 100000000000000
     part[2] = prod(day08findchar(seed, i) for i in bigstart:(bigstart+passlength-1))
 
-    return part
+    return part # ["gvdnvpjdntspjdgd", "pjndgvtsppvntspj"]
 end
+
+@test day08() == ["gvdnvpjdntspjdgd", "pjndgvtsppvntspj"]
 
 
 const UP    = 0x01
@@ -433,21 +437,21 @@ const PIPES = (
     UInt8('7') => DOWN | LEFT,
     UInt8('F') => DOWN | RIGHT,
 )
-const CONN = let t = zeros(UInt8, 256)
+const CONN = let t = OffsetArray(zeros(UInt8, 256), 0:255)
     for (ch, m) in PIPES
-        t[Int(ch) + 1] = m
+        t[ch] = m
     end
     t
 end
-const PIPE_OF = let t = zeros(UInt8, 16)
+const PIPE_OF = let t = OffsetArray(zeros(UInt8, 16), 0:15)
     for (ch, m) in PIPES
-        t[Int(m) + 1] = ch
+        t[m] = ch
     end
     t
 end
-const MULT = let t = zeros(Int, 256)
+const MULT = let t = OffsetArray(zeros(Int, 256), 0:255)
     for (ch, m) in zip("|-F7LJ", (2, 3, 5, 7, 11, 13))
-        t[Int(ch) + 1] = m
+        t[Int(ch)] = m
     end
     t
 end
@@ -459,7 +463,7 @@ end
     for (d, off) in ((UP, -1), (DOWN, 1), (LEFT, -R), (RIGHT, R))
         nb = g[i + off]
         nb == DOT && continue
-        if (CONN[nb + 1] & day09opposite(d)) != 0
+        if (CONN[nb] & day09opposite(d)) != 0
             open_m |= d
         else
             wall_m |= d
@@ -475,7 +479,7 @@ end
 function day09traceend(g::Matrix{UInt8}, i::Int, d::UInt8, R::Int)
     cur = i + day09offset(d, R)
     while true
-        m = CONN[g[cur] + 1]
+        m = CONN[g[cur]]
         m == 0 && return cur
         d = m & ~day09opposite(d)
         cur += day09offset(d, R)
@@ -503,7 +507,7 @@ function day09propagate!(g::Matrix{UInt8}, stack::Vector{Int}, R::Int)
         open_m, wall_m = day09neighbormasks(g, i, R)
         mask = day09localrule(open_m, wall_m)
         mask == 0 && continue
-        g[i] = PIPE_OF[mask + 1]
+        g[i] = PIPE_OF[mask]
         day09pushunknownneighbors!(stack, g, i, R)
     end
 end
@@ -524,7 +528,7 @@ function day09filljunctions!(g::Matrix{UInt8}, use_rule3::Bool = false)
                 open_m, wall_m = day09neighbormasks(g, i, R)
                 mask = day09rule3mask(g, i, open_m, wall_m, R)
                 mask == 0 && continue
-                g[i] = PIPE_OF[mask + 1]
+                g[i] = PIPE_OF[mask]
                 day09pushunknownneighbors!(stack, g, i, R)
                 changed = true
             end
@@ -538,7 +542,7 @@ function day09checksum(g::Matrix{UInt8})
     R, C = size(g)
     res = 0
     for c in 2:C-1, r in 2:R-1
-        m = MULT[g[r, c] + 1]
+        m = MULT[g[r, c]]
         m == 0 && continue
         res += (1000 * (c - 2) + (r - 2) + 1) * m   # 0-based (r, c)
     end
@@ -555,8 +559,10 @@ function day09()
     end
     part[1] = day09checksum(day09filljunctions!(copy(g), false))
     part[2] = day09checksum(day09filljunctions!(copy(g), true))
-    return part
+    return part # [8027335701, 8736555205]
 end
+
+@test day09() == [8027335701, 8736555205]
 
 """ Representation of a single maze compartment with precomputed next cells and distances to the shelter """
 struct Day10Maze
@@ -603,6 +609,8 @@ function day10parsemaze(lines, offset, width)
     goal = id[findfirst(==('S'), grid)]
     return Day10Maze(next, day10bfs(next, goal), start, goal) # compute part 1 paths on the fly with bfs here
 end
+const DAY10_MAX_DENSE = 2^22 # largest state space stored as a flat array instead of a Dict
+
 """ A* over the joint positions of all robots, packed as broadcast states into an integer """
 function broadcast_a_star(mazes::Vector{Day10Maze})
     all(m -> m.dist[m.start] >= 0, mazes) || return nothing
@@ -613,25 +621,33 @@ function broadcast_a_star(mazes::Vector{Day10Maze})
     for j in 2:k
         weights[j] = Base.checked_mul(weights[j-1], sizes[j-1])
     end
-    Base.checked_mul(weights[k], sizes[k])   # error rather than silently overflow if input is too large
+    nstates = Base.checked_mul(weights[k], sizes[k]) # error rather than silently overflow if input is too large
 
+    # Indexing an array is much faster than hashing, but only pays off if it is not huge.
+    bestg = nstates <= DAY10_MAX_DENSE ? zeros(Int32, nstates) : Dict{Int, Int}()
+    # separate function, so it is compiled for the concrete type of bestg
+    return day10search(mazes, bestg, sizes, weights)
+end
+""" The A* search. `bestg[state]` is 1 + fewest steps found so far, or 0 if not yet seen. """
+function day10search(mazes, bestg, sizes, weights)
+    k = length(mazes)
     start = 1 + sum((mazes[j].start - 1) * weights[j] for j in 1:k)
     goal = 1 + sum((mazes[j].goal - 1) * weights[j] for j in 1:k)
     h0 = maximum(m.dist[m.start] for m in mazes)
 
-    bestg = Dict(start => 0)
-    # buckets[f+1] holds (state, g) pairs with priority f
+    bestg[start] = 1
+    # buckets[f+1] holds (state, g) pairs with priority f, where g is 1 + steps as in bestg
     buckets = [Tuple{Int, Int}[] for _ in 0:h0]
-    push!(buckets[h0+1], (start, 0))
+    push!(buckets[h0+1], (start, 1))
     pos = zeros(Int, k)
 
-    f = h0 # priority of the current bucket
+    f = h0 # priority of current bucket heuristic for A* searching
     while f < length(buckets)
         bucket = buckets[f+1]
         while !isempty(bucket)
             state, g = pop!(bucket)
             bestg[state] == g || continue
-            state == goal && return g
+            state == goal && return g - 1
 
             rest = state - 1
             for j in 1:k
@@ -647,9 +663,10 @@ function broadcast_a_star(mazes::Vector{Day10Maze})
                     h = max(h, mazes[j].dist[v])
                 end
 
-                if g + 1 < get(bestg, nextstate, typemax(Int))
+                old = get(bestg, nextstate, 0)
+                if old == 0 || g + 1 < old
                     bestg[nextstate] = g + 1
-                    nf = g + 1 + h
+                    nf = g + h # steps to nextstate (g) plus the heuristic
                     while length(buckets) <= nf
                         push!(buckets, Tuple{Int, Int}[])
                     end
@@ -681,6 +698,8 @@ function day10()
 
     return part # [27845836800, 684968400]
 end
+
+@test day10() == [27845836800, 684968400]
 
 const DAY11_MAX_VALUE = typemax(Int) - 1
 """ Instruction struct for Day 11. Iff lo ≤ x ≤ hi, x is mapped to s * x + c (s = ±1) """
@@ -751,8 +770,10 @@ function day11()
     end
 
     part = acc, sum(length, current; init = 0)
-    return part
+    return part # (6106578, 135267916605056)
 end
+
+@test day11() == (6106578, 135267916605056)
 
 const STEPS = CartesianIndex.(((-1, 0), (1, 0), (0, 1), (0, -1))) # N, S, E, W
 const OPPOSITE = (2, 1, 4, 3)
@@ -858,6 +879,8 @@ function day12()
     # T is top level starting room before expansion, and W -> E direction is 4, 3
     return  day12compose(layouts[index['T']], dists, (4,))[4, 3] # 887829690786102
 end
+
+@test day12() == 887829690786102
 
 function time2026()
     tsum = 0.0
