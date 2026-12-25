@@ -2,42 +2,38 @@ using BenchmarkTools
 
 const DATA_DIR = "~/aoc_2026/data/"
 
-"""
-Find the shortest repeating program that can generate a 2026 Day 4 barcode.
-Note that '?' represents an unknown character that can match anything.
-"""
-function day04shortestsequence(barcode::AbstractString)
-    chars = collect(barcode)
-    barcodelength = length(chars)
+""" Find the shortest repeating instructions that can generate input sequence """
+function day04shortestsequence(input::AbstractString)
+    seq = collect(input)
+    seqlength = length(seq)
     instructions = Char[]
 
-    all(==('?'), chars) && return 1
+    all(==('?'), seq) && return 1 # if all characters '?' then shortest sequence is 1
 
-    for len in 1:(barcodelength-1)
-        empty!(instructions)
-        append!(instructions, @view chars[1:len])
+    for len in 1:(seqlength-1)
+        empty!(instructions) # re-use instructions memory within loop
+        append!(instructions, @view seq[1:len])
+        found = true
 
-        validsequence = true
-
-        for i in 1:(barcodelength-len)
-            instructionchar = chars[len+i]
-            pos = mod1(i, len) # cycle the instructions characters
+        for i in 1:(seqlength-len)
+            instructionchar = seq[len+i] # start with second char looking for duplicates
+            pos = mod1(i, len) # cycle instructions characters starting with first char
             barcodechar = instructions[pos]
 
             if instructionchar == '?'
                 continue
             elseif barcodechar == '?'
-                instructions[pos] = instructionchar
+                instructions[pos] = instructionchar # successfully found first option to fill
             elseif instructionchar != barcodechar # match failed at position pos
-                validsequence = false
+                found = false
                 break
             end
         end
 
-        validsequence && return len
+        found && return len
     end
 
-    return barcodelength # default to the full length if no shorter instructions is found
+    return seqlength # default to the full length if no shorter instructions is found
 end
 
 function day04()
@@ -45,7 +41,7 @@ function day04()
     inputtext = read(DATA_DIR*"day04.txt", String) |> strip
     barcodes = split(inputtext, "\n")
     bigbarcode = replace(inputtext, r"\s" => "")
-    part[1] = sum(day04shortestsequence(barcode) for barcode in barcodes)
+    part[1] = sum(day04shortestsequence(seq) for seq in barcodes)
     part[2] = day04shortestsequence(bigbarcode)
     return part # [7874, 1772]
 end
