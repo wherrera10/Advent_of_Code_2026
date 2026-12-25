@@ -34,8 +34,10 @@ const MULT = let t = zeros(Int, 256)
     end
     t
 end
+
 @inline day09opposite(m::UInt8) = ((m & 0x05) << 1) | ((m & 0x0a) >> 1)
 @inline day09offset(d::UInt8, R::Int) = d == UP ? -1 : d == DOWN ? 1 : d == LEFT ? -R : R
+
 @inline function day09neighbormasks(g::Matrix{UInt8}, i::Int, R::Int)
     open_m = 0x00
     wall_m = 0x00
@@ -50,11 +52,13 @@ end
     end
     return open_m, wall_m
 end
+
 @inline function day09localrule(open_m::UInt8, wall_m::UInt8)
     count_ones(open_m) == 2 && return open_m
     count_ones(wall_m) == 2 && return 0x0f ⊻ wall_m
     return 0x00
 end
+
 function day09traceend(g::Matrix{UInt8}, i::Int, d::UInt8, R::Int)
     cur = i + day09offset(d, R)
     while true
@@ -64,6 +68,7 @@ function day09traceend(g::Matrix{UInt8}, i::Int, d::UInt8, R::Int)
         cur += day09offset(d, R)
     end
 end
+
 function day09rule3mask(g::Matrix{UInt8}, i::Int, open_m::UInt8, wall_m::UInt8, R::Int)
     (count_ones(open_m) == 1 && count_ones(wall_m) == 1) || return 0x00
     free = 0x0f ⊻ open_m ⊻ wall_m
@@ -74,11 +79,13 @@ function day09rule3mask(g::Matrix{UInt8}, i::Int, open_m::UInt8, wall_m::UInt8, 
     other == i + day09offset(c2, R) && return open_m | c1
     return 0x00
 end
+
 @inline function day09pushunknownneighbors!(stack::Vector{Int}, g::Matrix{UInt8}, i::Int, R::Int)
     for off in (-1, 1, -R, R)
         g[i + off] == DOT && push!(stack, i + off)
     end
 end
+
 function day09propagate!(g::Matrix{UInt8}, stack::Vector{Int}, R::Int)
     while !isempty(stack)
         i = pop!(stack)
@@ -90,6 +97,7 @@ function day09propagate!(g::Matrix{UInt8}, stack::Vector{Int}, R::Int)
         day09pushunknownneighbors!(stack, g, i, R)
     end
 end
+
 function day09filljunctions!(g::Matrix{UInt8}, use_rule3::Bool = false)
     R, C = size(g)
     remaining = [r + (c - 1) * R for c in 2:C-1 for r in 2:R-1 if g[r, c] == DOT]
@@ -117,6 +125,7 @@ function day09filljunctions!(g::Matrix{UInt8}, use_rule3::Bool = false)
     end
     return g
 end
+
 function day09checksum(g::Matrix{UInt8})
     R, C = size(g)
     res = 0
@@ -127,6 +136,7 @@ function day09checksum(g::Matrix{UInt8})
     end
     return res
 end
+
 function day09()
 	part = [0, 0]
     lines = readlines(DATA_DIR * "day09.txt")
